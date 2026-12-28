@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AppData, Settings } from "@/lib/types";
+import { ImportModal } from "./ImportModal";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
   exportBackupJson,
@@ -60,6 +61,7 @@ export function SettingsModal({
   const [fbMessage, setFbMessage] = useState("");
   const [fbBusy, setFbBusy] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -457,6 +459,15 @@ export function SettingsModal({
               <Upload className="h-3.5 w-3.5" />
               Restaurar de arquivo
             </button>
+
+            <button
+              type="button"
+              onClick={() => setShowImport(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-petroleo-200 bg-petroleo-50 px-3.5 py-2 text-xs font-semibold text-petroleo-700 hover:bg-petroleo-100"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Importar Excel / Word / CSV
+            </button>
             <input
               ref={fileInputRef}
               type="file"
@@ -675,6 +686,25 @@ export function SettingsModal({
           )}
         </div>
       </div>
+
+      {showImport && (
+        <ImportModal
+          data={data}
+          onClose={() => setShowImport(false)}
+          onImportPatients={(patients) => {
+            onReplaceData(
+              { ...data, patients: [...patients, ...data.patients] },
+              `${patients.length} paciente(s) importado(s)!`
+            );
+          }}
+          onImportPayments={(payments) => {
+            onReplaceData(
+              { ...data, payments: [...data.payments, ...payments] },
+              `${payments.length} lançamento(s) financeiro(s) importado(s)!`
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
