@@ -62,161 +62,173 @@ function findCol(headers: string[], keywords: string[]): number {
   return headers.findIndex((h) => keywords.some((k) => h.includes(k)));
 }
 
+interface SheetEntry {
+  name: string;
+  text: string;
+  enabled: boolean;
+}
+
 export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
   const [rawText, setRawText] = useState("");
+  const [sheets, setSheets] = useState<SheetEntry[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const parsed = useMemo(() => {
     const newPatients: Patient[] = [];
     const newPayments: PaymentRecord[] = [];
-    if (!rawText.trim()) return { newPatients, newPayments };
+    const sources =
+      sheets.length > 0
+        ? sheets.filter((s) => s.enabled).map((s) => s.text)
+        : rawText.trim()
+          ? [rawText]
+          : [];
+    if (sources.length === 0) return { newPatients, newPayments };
 
-    const lines = rawText
-      .split(/\r?\n/)
-      .map((l) => l.replace(/\r$/, ""))
-      .filter((l) => l.trim().length > 0);
-    if (lines.length === 0) return { newPatients, newPayments };
-
-    // Procura a linha real de cabeçalho nas primeiras 10 linhas (ignora títulos como "CONTROLE CLIENTES...")
-    let headerRowIdx = -1;
-    let headerCols: string[] = [];
-    for (let i = 0; i < Math.min(lines.length, 10); i++) {
-      const cols = splitRow(lines[i]).map((c) => c.toLowerCase().trim());
-      const score = [
-        cols.some((c) => c === "nome" || c.includes("paciente") || c.includes("cliente")),
-        cols.some((c) => c.includes("tel") || c.includes("whats") || c.includes("cel")),
-        cols.some((c) => c.includes("valor") || c.includes("recebido") || c.includes("pendente")),
-        cols.some((c) => c.includes("status") || c.includes("obs") || c.includes("data")),
-      ].filter(Boolean).length;
-      if (score >= 2) {
-        headerRowIdx = i;
-        headerCols = cols;
-        break;
-      }
-    }
-
-    const idx =
-      headerRowIdx >= 0
-        ? {
-            name: findCol(headerCols, ["nome", "paciente", "cliente"]),
-            phone: findCol(headerCols, ["tel", "whats", "cel", "fone"]),
-            email: findCol(headerCols, ["email", "e-mail"]),
-            cpf: findCol(headerCols, ["cpf"]),
-            status: findCol(headerCols, ["status", "situacao", "situação"]),
-            freq: findCol(headerCols, ["tipo", "frequen", "modalidade"]),
-            fee: findCol(headerCols, ["valor", "preco", "preço", "honor"]),
-            received: findCol(headerCols, ["recebido", "pago"]),
-            pending: findCol(headerCols, ["receber", "pendente", "aberto", "devendo"]),
-            payMethod: findCol(headerCols, ["forma", "pgto", "pagamento"]),
-            city: findCol(headerCols, ["cidade", "municipio", "município"]),
-            month: findCol(headerCols, ["mes", "mês", "compet", "refer"]),
-            notes: findCol(headerCols, ["obs", "nota", "anota"]),
-          }
-        : {
-            name: 0,
-            phone: 1,
-            email: 2,
-            cpf: 3,
-            status: -1,
-            freq: -1,
-            fee: 4,
-            received: -1,
-            pending: -1,
-            payMethod: -1,
-            city: 5,
-            month: 6,
-            notes: 7,
-          };
-
-    const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 0;
     const today = toISODate(new Date());
     const currentMonth = today.slice(0, 7);
-
     const knownByName = new Map<string, Patient>();
     for (const p of data.patients) {
       knownByName.set(p.name.trim().toLowerCase(), p);
     }
 
-    for (let i = startRow; i < lines.length; i++) {
-      const cols = splitRow(lines[i]);
-      const rawName = idx.name >= 0 ? (cols[idx.name] || "").trim() : "";
-      if (!rawName) continue;
-      // Ignora linha de rodapé/total
-      if (
-        rawName.toLowerCase().startsWith("total") ||
-        cols.some((c) => c.toLowerCase().includes("total (aprox)"))
-      ) {
-        continue;
-      }
+    for (const sourceText of sources) {
+      const lines = sourceText
+        .split(/\r?\n/)
+        .map((l) => l.replace(/\r$/, ""))
+        .filter((l) => l.trim().length > 0);
+      if (lines.length === 0) continue;
 
-      const key = rawName.toLowerCase();
-      let patient = knownByName.get(key);
-      const feeParsed =
-        idx.fee >= 0 && cols[idx.fee] ? parseMoney(cols[idx.fee]) : 0;
-      const feeVal = feeParsed > 0 ? feeParsed : data.settings.defaultFee;
-
-      const extraNotes: string[] = [];
-      if (idx.freq >= 0 && cols[idx.freq]) extraNotes.push(`Tipo: ${cols[idx.freq]}`);
-      if (idx.payMethod >= 0 && cols[idx.payMethod])
-        extraNotes.push(`Pgto: ${cols[idx.payMethod]}`);
-      if (idx.notes >= 0 && cols[idx.notes]) extraNotes.push(cols[idx.notes]);
-
-      if (!patient) {
-        patient = {
-          id: generateId("p"),
-          name: rawName,
-          phone: idx.phone >= 0 ? cols[idx.phone] || "" : "",
-          email: idx.email >= 0 ? cols[idx.email] || "" : "",
-          cpf: idx.cpf >= 0 ? cols[idx.cpf] || "" : "",
-          fee: feeVal,
-          city: idx.city >= 0 && cols[idx.city] ? cols[idx.city] : undefined,
-          paymentType: "particular",
-          status:
-            idx.status >= 0 ? parsePatientStatus(cols[idx.status] || "") : "ativo",
-          startDate: today,
-          notes: extraNotes.join(" · "),
-        };
-        knownByName.set(key, patient);
-        newPatients.push(patient);
-      }
-
-      const rawMonth = idx.month >= 0 ? (cols[idx.month] || "").trim() : "";
-      const month = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : currentMonth;
-
-      // Caso tenha colunas separadas "Ja Recebido" e "A Receber / Pendente"
-      if (idx.received >= 0 || idx.pending >= 0) {
-        const recVal =
-          idx.received >= 0 ? parseMoney(cols[idx.received] || "") : 0;
-        const pendVal =
-          idx.pending >= 0 ? parseMoney(cols[idx.pending] || "") : 0;
-        if (recVal > 0) {
-          newPayments.push({
-            id: generateId("pay"),
-            patientId: patient.id,
-            month,
-            amount: recVal,
-            status: "pago",
-            paidAt: today,
-            receiptStatus: "pendente",
-            description: `Importado recebido (${month})`,
-          });
+      let headerRowIdx = -1;
+      let headerCols: string[] = [];
+      for (let i = 0; i < Math.min(lines.length, 10); i++) {
+        const cols = splitRow(lines[i]).map((c) => c.toLowerCase().trim());
+        const score = [
+          cols.some((c) => c === "nome" || c.includes("paciente") || c.includes("cliente")),
+          cols.some((c) => c.includes("tel") || c.includes("whats") || c.includes("cel")),
+          cols.some((c) => c.includes("valor") || c.includes("recebido") || c.includes("pendente")),
+          cols.some((c) => c.includes("status") || c.includes("obs") || c.includes("data")),
+        ].filter(Boolean).length;
+        if (score >= 2) {
+          headerRowIdx = i;
+          headerCols = cols;
+          break;
         }
-        if (pendVal > 0) {
-          newPayments.push({
-            id: generateId("pay"),
-            patientId: patient.id,
-            month,
-            amount: pendVal,
-            status: "pendente",
-            receiptStatus: "pendente",
-            description: `Importado pendente (${month})`,
-          });
+      }
+
+      const idx =
+        headerRowIdx >= 0
+          ? {
+              name: findCol(headerCols, ["nome", "paciente", "cliente"]),
+              phone: findCol(headerCols, ["tel", "whats", "cel", "fone"]),
+              email: findCol(headerCols, ["email", "e-mail"]),
+              cpf: findCol(headerCols, ["cpf"]),
+              status: findCol(headerCols, ["status", "situacao", "situação"]),
+              freq: findCol(headerCols, ["tipo", "frequen", "modalidade"]),
+              fee: findCol(headerCols, ["valor", "preco", "preço", "honor"]),
+              received: findCol(headerCols, ["recebido", "pago"]),
+              pending: findCol(headerCols, ["receber", "pendente", "aberto", "devendo"]),
+              payMethod: findCol(headerCols, ["forma", "pgto", "pagamento"]),
+              city: findCol(headerCols, ["cidade", "municipio", "município"]),
+              month: findCol(headerCols, ["mes", "mês", "compet", "refer"]),
+              notes: findCol(headerCols, ["obs", "nota", "anota"]),
+            }
+          : {
+              name: 0,
+              phone: 1,
+              email: 2,
+              cpf: 3,
+              status: -1,
+              freq: -1,
+              fee: 4,
+              received: -1,
+              pending: -1,
+              payMethod: -1,
+              city: 5,
+              month: 6,
+              notes: 7,
+            };
+
+      const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 0;
+
+      for (let i = startRow; i < lines.length; i++) {
+        const cols = splitRow(lines[i]);
+        const rawName = idx.name >= 0 ? (cols[idx.name] || "").trim() : "";
+        if (!rawName) continue;
+        if (
+          rawName.toLowerCase().startsWith("total") ||
+          cols.some((c) => c.toLowerCase().includes("total (aprox)"))
+        ) {
+          continue;
+        }
+
+        const key = rawName.toLowerCase();
+        let patient = knownByName.get(key);
+        const feeParsed =
+          idx.fee >= 0 && cols[idx.fee] ? parseMoney(cols[idx.fee]) : 0;
+        const feeVal = feeParsed > 0 ? feeParsed : data.settings.defaultFee;
+
+        const extraNotes: string[] = [];
+        if (idx.freq >= 0 && cols[idx.freq]) extraNotes.push(`Tipo: ${cols[idx.freq]}`);
+        if (idx.payMethod >= 0 && cols[idx.payMethod])
+          extraNotes.push(`Pgto: ${cols[idx.payMethod]}`);
+        if (idx.notes >= 0 && cols[idx.notes]) extraNotes.push(cols[idx.notes]);
+
+        if (!patient) {
+          patient = {
+            id: generateId("p"),
+            name: rawName,
+            phone: idx.phone >= 0 ? cols[idx.phone] || "" : "",
+            email: idx.email >= 0 ? cols[idx.email] || "" : "",
+            cpf: idx.cpf >= 0 ? cols[idx.cpf] || "" : "",
+            fee: feeVal,
+            city: idx.city >= 0 && cols[idx.city] ? cols[idx.city] : undefined,
+            paymentType: "particular",
+            status:
+              idx.status >= 0 ? parsePatientStatus(cols[idx.status] || "") : "ativo",
+            startDate: today,
+            notes: extraNotes.join(" · "),
+          };
+          knownByName.set(key, patient);
+          newPatients.push(patient);
+        }
+
+        const rawMonth = idx.month >= 0 ? (cols[idx.month] || "").trim() : "";
+        const month = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : currentMonth;
+
+        if (idx.received >= 0 || idx.pending >= 0) {
+          const recVal =
+            idx.received >= 0 ? parseMoney(cols[idx.received] || "") : 0;
+          const pendVal =
+            idx.pending >= 0 ? parseMoney(cols[idx.pending] || "") : 0;
+          if (recVal > 0) {
+            newPayments.push({
+              id: generateId("pay"),
+              patientId: patient.id,
+              month,
+              amount: recVal,
+              status: "pago",
+              paidAt: today,
+              receiptStatus: "pendente",
+              description: `Importado recebido (${month})`,
+            });
+          }
+          if (pendVal > 0) {
+            newPayments.push({
+              id: generateId("pay"),
+              patientId: patient.id,
+              month,
+              amount: pendVal,
+              status: "pendente",
+              receiptStatus: "pendente",
+              description: `Importado pendente (${month})`,
+            });
+          }
         }
       }
     }
 
     return { newPatients, newPayments };
-  }, [rawText, data.patients, data.settings.defaultFee]);
+  }, [rawText, sheets, data.patients, data.settings.defaultFee]);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -231,12 +243,13 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
         const XLSX = await import("xlsx");
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: "array" });
-        const firstSheet = wb.SheetNames[0];
-        if (firstSheet) {
-          const ws = wb.Sheets[firstSheet];
-          const tsv = XLSX.utils.sheet_to_csv(ws, { FS: "\t" });
-          setRawText(tsv);
-        }
+        const loaded: SheetEntry[] = wb.SheetNames.map((name) => ({
+          name,
+          text: XLSX.utils.sheet_to_csv(wb.Sheets[name], { FS: "\t" }),
+          enabled: true,
+        })).filter((s) => s.text.trim().length > 0);
+        setSheets(loaded);
+        setRawText("");
       } catch {
         // ignora erro de leitura
       }
@@ -244,6 +257,7 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
       return;
     }
     const text = await file.text();
+    setSheets([]);
     setRawText(text);
     e.target.value = "";
   };
@@ -297,10 +311,44 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
           />
         </div>
 
+        {sheets.length > 0 && (
+          <div className="mb-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+            <p className="mb-2 text-xs font-semibold text-slate-700">
+              Abas encontradas ({sheets.filter((s) => s.enabled).length}/
+              {sheets.length} selecionadas):
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {sheets.map((s, i) => (
+                <button
+                  key={s.name}
+                  type="button"
+                  onClick={() =>
+                    setSheets((prev) =>
+                      prev.map((item, idx) =>
+                        idx === i ? { ...item, enabled: !item.enabled } : item
+                      )
+                    )
+                  }
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    s.enabled
+                      ? "bg-petroleo-600 text-white"
+                      : "border border-slate-200 bg-white text-slate-500"
+                  }`}
+                >
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <textarea
           rows={6}
           value={rawText}
-          onChange={(e) => setRawText(e.target.value)}
+          onChange={(e) => {
+            setSheets([]);
+            setRawText(e.target.value);
+          }}
           placeholder="Ou cole aqui as linhas da sua planilha..."
           className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 font-mono text-xs focus:border-brand-500 focus:bg-white focus:outline-none"
         />
