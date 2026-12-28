@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Upload, X, CheckCircle2 } from "lucide-react";
-import { AppData, Patient, PaymentRecord } from "@/lib/types";
+import { AppData, Patient, PatientStatus, PaymentRecord } from "@/lib/types";
 import { generateId, toISODate } from "@/lib/utils";
 
 interface ImportModalProps {
@@ -12,21 +12,50 @@ interface ImportModalProps {
 }
 
 function splitRow(line: string): string[] {
-  const trimmed = line.trim();
-  if (!trimmed) return [];
+  const trimmed = line.replace(/\r$/, "");
+  if (!trimmed.trim()) return [];
   if (trimmed.includes("\t")) return trimmed.split("\t").map((c) => c.trim());
   if (trimmed.includes(";"))
     return trimmed.split(";").map((c) => c.trim().replace(/^"|"$/g, ""));
   return trimmed.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
 }
 
-function parseMoney(raw: string, fallback: number): number {
-  const cleaned = raw
-    .replace(/[R$\s]/g, "")
-    .replace(/\./g, "")
-    .replace(",", ".");
-  const n = Number(cleaned);
-  return Number.isFinite(n) && n >= 0 ? n : fallback;
+/** Extrai valor numérico mesmo com texto extra ("540 (3 sessões)", "R$ 1,440.00", "200,00", "600/mês"). */
+function parseMoney(raw: string): number {
+  if (!raw) return 0;
+  const match = raw.match(/\d[\d.,]*/);
+  if (!match) return 0;
+  let numStr = match[0];
+  const lastComma = numStr.lastIndexOf(",");
+  const lastDot = numStr.lastIndexOf(".");
+  if (lastComma > -1 && lastDot > -1) {
+    // Ex.: 1,440.00 (US) ou 1.440,00 (BR)
+    if (lastDot > lastComma) {
+      numStr = numStr.replace(/,/g, "");
+    } else {
+      numStr = numStr.replace(/\./g, "").replace(",", ".");
+    }
+  } else if (lastComma > -1) {
+    numStr = numStr.replace(",", ".");
+  }
+  const n = Number(numStr);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function parsePatientStatus(raw: string): PatientStatus {
+  const v = raw.toLowerCase().trim();
+  if (!v) return "ativo";
+  if (v.includes("espera")) return "espera";
+  if (v.includes("paus") || v.includes("parou")) return "pausa";
+  if (
+    v.includes("alta") ||
+    v.includes("baixa") ||
+    v.includes("inativ") ||
+    v.includes("desist")
+  ) {
+    return "alta";
+  }
+  return "ativo";
 }
 
 function findCol(headers: string[], keywords: string[]): number {
@@ -44,44 +73,62 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
 
     const lines = rawText
       .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+      .map((l) => l.replace(/\r$/, ""))
+      .filter((l) => l.trim().length > 0);
     if (lines.length === 0) return { newPatients, newPayments };
 
-    const firstCols = splitRow(lines[0]).map((c) => c.toLowerCase());
-    const looksLikeHeader = firstCols.some(
-      (c) =>
-        c.includes("nome") ||
-        c.includes("paciente") ||
-        c.includes("telefone") ||
-        c.includes("valor")
-    );
+    // Procura a linha real de cabeçalho nas primeiras 10 linhas (ignora títulos como "CONTROLE CLIENTES...")
+    let headerRowIdx = -1;
+    let headerCols: string[] = [];
+    for (let i = 0; i < Math.min(lines.length, 10); i++) {
+      const cols = splitRow(lines[i]).map((c) => c.toLowerCase().trim());
+      const score = [
+        cols.some((c) => c === "nome" || c.includes("paciente") || c.includes("cliente")),
+        cols.some((c) => c.includes("tel") || c.includes("whats") || c.includes("cel")),
+        cols.some((c) => c.includes("valor") || c.includes("recebido") || c.includes("pendente")),
+        cols.some((c) => c.includes("status") || c.includes("obs") || c.includes("data")),
+      ].filter(Boolean).length;
+      if (score >= 2) {
+        headerRowIdx = i;
+        headerCols = cols;
+        break;
+      }
+    }
 
-    const idx = looksLikeHeader
-      ? {
-          name: findCol(firstCols, ["nome", "paciente", "cliente"]),
-          phone: findCol(firstCols, ["tel", "whats", "cel", "fone"]),
-          email: findCol(firstCols, ["email", "e-mail"]),
-          cpf: findCol(firstCols, ["cpf"]),
-          fee: findCol(firstCols, ["valor", "preco", "preço", "honor"]),
-          city: findCol(firstCols, ["cidade", "municipio", "município"]),
-          month: findCol(firstCols, ["mes", "mês", "compet", "refer"]),
-          status: findCol(firstCols, ["status", "pago", "situacao", "situação"]),
-          notes: findCol(firstCols, ["obs", "nota", "anota"]),
-        }
-      : {
-          name: 0,
-          phone: 1,
-          email: 2,
-          cpf: 3,
-          fee: 4,
-          city: 5,
-          month: 6,
-          status: 7,
-          notes: 8,
-        };
+    const idx =
+      headerRowIdx >= 0
+        ? {
+            name: findCol(headerCols, ["nome", "paciente", "cliente"]),
+            phone: findCol(headerCols, ["tel", "whats", "cel", "fone"]),
+            email: findCol(headerCols, ["email", "e-mail"]),
+            cpf: findCol(headerCols, ["cpf"]),
+            status: findCol(headerCols, ["status", "situacao", "situação"]),
+            freq: findCol(headerCols, ["tipo", "frequen", "modalidade"]),
+            fee: findCol(headerCols, ["valor", "preco", "preço", "honor"]),
+            received: findCol(headerCols, ["recebido", "pago"]),
+            pending: findCol(headerCols, ["receber", "pendente", "aberto", "devendo"]),
+            payMethod: findCol(headerCols, ["forma", "pgto", "pagamento"]),
+            city: findCol(headerCols, ["cidade", "municipio", "município"]),
+            month: findCol(headerCols, ["mes", "mês", "compet", "refer"]),
+            notes: findCol(headerCols, ["obs", "nota", "anota"]),
+          }
+        : {
+            name: 0,
+            phone: 1,
+            email: 2,
+            cpf: 3,
+            status: -1,
+            freq: -1,
+            fee: 4,
+            received: -1,
+            pending: -1,
+            payMethod: -1,
+            city: 5,
+            month: 6,
+            notes: 7,
+          };
 
-    const startRow = looksLikeHeader ? 1 : 0;
+    const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 0;
     const today = toISODate(new Date());
     const currentMonth = today.slice(0, 7);
 
@@ -92,55 +139,79 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
 
     for (let i = startRow; i < lines.length; i++) {
       const cols = splitRow(lines[i]);
-      const name = idx.name >= 0 ? (cols[idx.name] || "").trim() : "";
-      if (!name) continue;
+      const rawName = idx.name >= 0 ? (cols[idx.name] || "").trim() : "";
+      if (!rawName) continue;
+      // Ignora linha de rodapé/total
+      if (
+        rawName.toLowerCase().startsWith("total") ||
+        cols.some((c) => c.toLowerCase().includes("total (aprox)"))
+      ) {
+        continue;
+      }
 
-      const key = name.toLowerCase();
+      const key = rawName.toLowerCase();
       let patient = knownByName.get(key);
-      const feeVal =
-        idx.fee >= 0 && cols[idx.fee]
-          ? parseMoney(cols[idx.fee], data.settings.defaultFee)
-          : data.settings.defaultFee;
+      const feeParsed =
+        idx.fee >= 0 && cols[idx.fee] ? parseMoney(cols[idx.fee]) : 0;
+      const feeVal = feeParsed > 0 ? feeParsed : data.settings.defaultFee;
+
+      const extraNotes: string[] = [];
+      if (idx.freq >= 0 && cols[idx.freq]) extraNotes.push(`Tipo: ${cols[idx.freq]}`);
+      if (idx.payMethod >= 0 && cols[idx.payMethod])
+        extraNotes.push(`Pgto: ${cols[idx.payMethod]}`);
+      if (idx.notes >= 0 && cols[idx.notes]) extraNotes.push(cols[idx.notes]);
 
       if (!patient) {
         patient = {
           id: generateId("p"),
-          name,
+          name: rawName,
           phone: idx.phone >= 0 ? cols[idx.phone] || "" : "",
           email: idx.email >= 0 ? cols[idx.email] || "" : "",
           cpf: idx.cpf >= 0 ? cols[idx.cpf] || "" : "",
           fee: feeVal,
           city: idx.city >= 0 && cols[idx.city] ? cols[idx.city] : undefined,
           paymentType: "particular",
-          status: "ativo",
+          status:
+            idx.status >= 0 ? parsePatientStatus(cols[idx.status] || "") : "ativo",
           startDate: today,
-          notes: idx.notes >= 0 ? cols[idx.notes] || "" : "",
+          notes: extraNotes.join(" · "),
         };
         knownByName.set(key, patient);
         newPatients.push(patient);
       }
 
-      // Se a linha tiver mês ou status financeiro, cria também o lançamento
       const rawMonth = idx.month >= 0 ? (cols[idx.month] || "").trim() : "";
-      const rawStatus =
-        idx.status >= 0 ? (cols[idx.status] || "").trim().toLowerCase() : "";
-      if (rawMonth || rawStatus) {
-        const month = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : currentMonth;
-        const isPaid =
-          rawStatus.includes("pago") ||
-          rawStatus.includes("sim") ||
-          rawStatus.includes("ok") ||
-          rawStatus.includes("recebido");
-        newPayments.push({
-          id: generateId("pay"),
-          patientId: patient.id,
-          month,
-          amount: feeVal,
-          status: isPaid ? "pago" : "pendente",
-          paidAt: isPaid ? today : undefined,
-          receiptStatus: "pendente",
-          description: `Importado (${month})`,
-        });
+      const month = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : currentMonth;
+
+      // Caso tenha colunas separadas "Ja Recebido" e "A Receber / Pendente"
+      if (idx.received >= 0 || idx.pending >= 0) {
+        const recVal =
+          idx.received >= 0 ? parseMoney(cols[idx.received] || "") : 0;
+        const pendVal =
+          idx.pending >= 0 ? parseMoney(cols[idx.pending] || "") : 0;
+        if (recVal > 0) {
+          newPayments.push({
+            id: generateId("pay"),
+            patientId: patient.id,
+            month,
+            amount: recVal,
+            status: "pago",
+            paidAt: today,
+            receiptStatus: "pendente",
+            description: `Importado recebido (${month})`,
+          });
+        }
+        if (pendVal > 0) {
+          newPayments.push({
+            id: generateId("pay"),
+            patientId: patient.id,
+            month,
+            amount: pendVal,
+            status: "pendente",
+            receiptStatus: "pendente",
+            description: `Importado pendente (${month})`,
+          });
+        }
       }
     }
 
@@ -189,8 +260,7 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
             </h3>
             <p className="text-xs text-slate-500">
               Envie um arquivo <strong>.xlsx / .xls / .csv</strong> ou cole direto
-              do Excel/Word. O sistema identifica automaticamente as colunas pelo
-              cabeçalho e importa pacientes e pagamentos juntos.
+              do Excel/Word. Ignora títulos e totais automaticamente.
             </p>
           </div>
           <button
@@ -202,10 +272,11 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
         </div>
 
         <div className="mb-3 rounded-2xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-sky-900">
-          <strong>Colunas reconhecidas automaticamente:</strong> Nome,
-          Telefone/WhatsApp, E-mail, CPF, Valor, Cidade, Mês (
-          <code>AAAA-MM</code>), Status (<code>pago</code>/<code>pendente</code>) e
-          Observações — em qualquer ordem.
+          <strong>Reconhecimento inteligente:</strong> detecta o cabeçalho real
+          mesmo com título no topo, entende status como{" "}
+          <em>Ativo, Pausado, Alta, Deu baixa, Inativo</em> e lê colunas de{" "}
+          <em>Já Recebido</em> e <em>A Receber / Pendente</em> mesmo com{" "}
+          <code>R$</code>, vírgula ou ponto.
         </div>
 
         <div className="mb-3 flex items-center gap-2">
@@ -230,9 +301,7 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
           rows={6}
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
-          placeholder={
-            "Nome; Telefone; E-mail; Valor; Cidade; Mês; Status\nMaria Silva; (11) 99999-0000; maria@email.com; 200; São Paulo; 2026-12; pago"
-          }
+          placeholder="Ou cole aqui as linhas da sua planilha..."
           className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 font-mono text-xs focus:border-brand-500 focus:bg-white focus:outline-none"
         />
 
@@ -246,13 +315,17 @@ export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
               financeiro(s).
             </p>
             {parsed.newPatients.length > 0 && (
-              <ul className="mt-2 max-h-28 space-y-1 overflow-y-auto text-slate-700">
+              <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-slate-700">
                 {parsed.newPatients.slice(0, 12).map((p) => (
                   <li key={p.id}>
-                    • <strong>{p.name}</strong> {p.city ? `· ${p.city}` : ""} ·
-                    R$ {p.fee}
+                    • <strong>{p.name}</strong> ({p.status}) · R$ {p.fee}
                   </li>
                 ))}
+                {parsed.newPatients.length > 12 && (
+                  <li className="italic text-slate-500">
+                    ...e mais {parsed.newPatients.length - 12} paciente(s).
+                  </li>
+                )}
               </ul>
             )}
           </div>
