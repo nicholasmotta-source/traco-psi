@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AppData } from "@/lib/types";
+import { buildReceitaSaudeCsv } from "@/lib/receitaSaude";
 import {
   formatCurrency,
   formatDayNumber,
@@ -30,6 +31,7 @@ interface FinanceViewProps {
   onMarkBillingSent: (patientId: string, month: string, amount: number) => void;
   onToggleSessionPaid: (sessionId: string) => void;
   onToggleReceipt: (paymentId: string) => void;
+  onMarkReceitaExported: (paymentIds: string[]) => void;
   onCopyText: (text: string, label: string) => void;
 }
 
@@ -41,12 +43,17 @@ export function FinanceView({
   onMarkBillingSent,
   onToggleSessionPaid,
   onToggleReceipt,
+  onMarkReceitaExported,
   onCopyText,
 }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<"fechamento" | "recibos">("fechamento");
   const [selectedMonth, setSelectedMonth] = useState(
     toISODate(new Date()).slice(0, 7)
   );
+  const [selectedForReceita, setSelectedForReceita] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [receitaErrors, setReceitaErrors] = useState<string[]>([]);
 
   const patientMap = new Map(data.patients.map((p) => [p.id, p]));
 
@@ -470,10 +477,89 @@ export function FinanceView({
       ) : (
         <div className="space-y-4">
           <div className="rounded-2xl border border-brand-100 bg-brand-50/70 p-4 text-sm text-brand-900">
-            <strong>Como usar no Receita Saúde:</strong> 1) Clique em{" "}
-            <em>Copiar dados</em> · 2) Emita no app da Receita Federal · 3)
-            Marque como <em>Emitido</em> aqui.
+            <strong>Receita Saúde em lote (CSV oficial v2.1):</strong> marque
+            apenas os pagamentos que deseja lançar (opcional — se já emitiu algum
+            manualmente, basta deixar desmarcado) e clique em{" "}
+            <em>Baixar CSV Receita Saúde</em> para subir no{" "}
+            <strong>Carnê-Leão Web (e-CAC) → Escrituração → Importar</strong>.
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-slate-700">
+                {selectedForReceita.size} selecionado(s)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedForReceita(
+                    new Set(pendingReceipts.map((p) => p.id))
+                  );
+                  setReceitaErrors([]);
+                }}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50"
+              >
+                Selecionar pendentes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedForReceita(new Set());
+                  setReceitaErrors([]);
+                }}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50"
+              >
+                Limpar
+              </button>
+            </div>
+            <button
+              type="button"
+              disabled={selectedForReceita.size === 0}
+              onClick={() => {
+                const chosen = data.payments.filter((p) =>
+                  selectedForReceita.has(p.id)
+                );
+                const result = buildReceitaSaudeCsv(
+                  chosen,
+                  data.patients,
+                  data.settings
+                );
+                if (result.errors.length > 0) {
+                  setReceitaErrors(result.errors);
+                  return;
+                }
+                setReceitaErrors([]);
+                const blob = new Blob([result.csv], {
+                  type: "text/csv;charset=utf-8;",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `receita-saude-${selectedMonth}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                onMarkReceitaExported(chosen.map((p) => p.id));
+                setSelectedForReceita(new Set());
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-petroleo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-petroleo-700 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Baixar CSV Receita Saúde
+            </button>
+          </div>
+
+          {receitaErrors.length > 0 && (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
+              <p className="font-semibold">
+                Corrija antes de exportar para a Receita Federal:
+              </p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                {receitaErrors.map((err, i) => (
+                  <li key={i}>{err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <section className="space-y-2.5">
             <h3 className="text-sm font-semibold text-slate-900">
@@ -491,26 +577,46 @@ export function FinanceView({
                 const payerCpf =
                   patient?.guardianCpf || patient?.cpf || "Não informado";
                 const copyPayload = `Pagador: ${payerName}\nCPF: ${payerCpf}\nValor: ${formatCurrency(pay.amount)}\nData pagamento: ${pay.paidAt ? formatShortDate(pay.paidAt) : "—"}`;
+                const isChecked = selectedForReceita.has(pay.id);
                 return (
                   <div
                     key={pay.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                    className={`flex flex-col gap-3 rounded-2xl border p-4 shadow-sm transition sm:flex-row sm:items-center sm:justify-between ${
+                      isChecked
+                        ? "border-petroleo-500 bg-petroleo-50/40"
+                        : "border-slate-200/80 bg-white"
+                    }`}
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {formatName(payerName, discreet)}
-                        {patient?.guardianName && (
-                          <span className="ml-1 text-xs font-normal text-slate-500">
-                            (por {formatName(patient.name, discreet)})
-                          </span>
-                        )}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        CPF: {discreet ? "•••.•••.•••-••" : maskCpf(payerCpf)} ·
-                        Pago em{" "}
-                        {pay.paidAt ? formatShortDate(pay.paidAt) : "—"}
-                      </p>
-                    </div>
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() =>
+                          setSelectedForReceita((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(pay.id)) next.delete(pay.id);
+                            else next.add(pay.id);
+                            return next;
+                          })
+                        }
+                        className="mt-1 h-4 w-4 rounded border-slate-300 text-petroleo-600"
+                      />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">
+                          {formatName(payerName, discreet)}
+                          {patient?.guardianName && (
+                            <span className="ml-1 text-xs font-normal text-slate-500">
+                              (por {formatName(patient.name, discreet)})
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          CPF: {discreet ? "•••.•••.•••-••" : maskCpf(payerCpf)} ·
+                          Pago em{" "}
+                          {pay.paidAt ? formatShortDate(pay.paidAt) : "—"}
+                        </p>
+                      </div>
+                    </label>
                     <div className="flex items-center gap-2">
                       <span className="mr-1 text-sm font-semibold text-slate-900">
                         {formatCurrency(pay.amount, discreet)}

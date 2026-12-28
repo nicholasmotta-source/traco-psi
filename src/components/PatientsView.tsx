@@ -69,6 +69,7 @@ export function PatientsView({
   const [formProfession, setFormProfession] = useState("");
   const [formHowFound, setFormHowFound] = useState("");
   const [formGuardian, setFormGuardian] = useState("");
+  const [formGuardianCpf, setFormGuardianCpf] = useState("");
   const [formFee, setFormFee] = useState(String(data.settings.defaultFee));
   const [formPaymentType, setFormPaymentType] =
     useState<PaymentType>("particular");
@@ -110,6 +111,7 @@ export function PatientsView({
     setFormProfession("");
     setFormHowFound("");
     setFormGuardian("");
+    setFormGuardianCpf("");
     setFormFee(String(data.settings.defaultFee));
     setFormPaymentType("particular");
     setFormNotes("");
@@ -130,6 +132,7 @@ export function PatientsView({
     setFormProfession(patient.profession || "");
     setFormHowFound(patient.howFound || "");
     setFormGuardian(patient.guardianName || "");
+    setFormGuardianCpf(patient.guardianCpf || "");
     setFormFee(String(patient.fee));
     setFormPaymentType(patient.paymentType);
     setFormNotes(patient.notes || "");
@@ -156,6 +159,7 @@ export function PatientsView({
         profession: formProfession.trim() || undefined,
         howFound: formHowFound.trim() || undefined,
         guardianName: formGuardian.trim() || undefined,
+        guardianCpf: formGuardianCpf.trim() || undefined,
         fee: Number(formFee) || data.settings.defaultFee,
         paymentType: formPaymentType,
         notes: formNotes.trim(),
@@ -199,6 +203,7 @@ export function PatientsView({
     setFormProfession("");
     setFormHowFound("");
     setFormGuardian("");
+    setFormGuardianCpf("");
     setFormNotes("");
   };
 
@@ -769,6 +774,18 @@ export function PatientsView({
                 <input
                   value={formGuardian}
                   onChange={(e) => setFormGuardian(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  CPF do responsável (Receita Saúde)
+                </label>
+                <input
+                  value={formGuardianCpf}
+                  onChange={(e) => setFormGuardianCpf(e.target.value)}
+                  placeholder="000.000.000-00"
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 />
               </div>

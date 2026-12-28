@@ -268,6 +268,18 @@ export function SettingsModal({
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
+                Seu CPF (Receita Saúde)
+              </label>
+              <input
+                value={form.cpf || ""}
+                onChange={(e) => setForm({ ...form, cpf: e.target.value })}
+                placeholder="000.000.000-00"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
                 Chave Pix
               </label>
               <input

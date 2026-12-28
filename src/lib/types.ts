@@ -12,6 +12,7 @@ export type SessionStatus =
 export interface Settings {
   practitionerName: string;
   crp: string;
+  cpf?: string;
   city: string;
   clinicName: string;
   clientTerm: "Paciente" | "Cliente" | "Analisando";
@@ -96,6 +97,7 @@ export interface PaymentRecord {
   billingSentAt?: string; // Data em que a cobrança foi copiada/enviada
   receiptStatus: "pendente" | "emitido";
   receiptIssuedAt?: string;
+  receitaSaudeExportedAt?: string;
   description?: string;
 }
 

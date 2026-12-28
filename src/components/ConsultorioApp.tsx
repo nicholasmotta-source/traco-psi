@@ -529,6 +529,26 @@ export function ConsultorioApp() {
     updateData({ ...data, sessions }, "Status da sessão atualizado.", true);
   };
 
+  const handleMarkReceitaExported = (paymentIds: string[]) => {
+    const todayISO = toISODate(new Date());
+    const idSet = new Set(paymentIds);
+    const payments = data.payments.map((p) =>
+      idSet.has(p.id)
+        ? {
+            ...p,
+            receitaSaudeExportedAt: todayISO,
+            receiptStatus: "emitido" as const,
+            receiptIssuedAt: todayISO,
+          }
+        : p
+    );
+    updateData(
+      { ...data, payments },
+      `${paymentIds.length} recibo(s) marcado(s) como exportado(s) para o Receita Saúde!`,
+      true
+    );
+  };
+
   const handleToggleReceipt = (paymentId: string) => {
     const todayISO = toISODate(new Date());
     const payments = data.payments.map((p) => {
@@ -845,6 +865,7 @@ export function ConsultorioApp() {
               onMarkBillingSent={handleMarkBillingSent}
               onToggleSessionPaid={handleToggleSessionPaid}
               onToggleReceipt={handleToggleReceipt}
+              onMarkReceitaExported={handleMarkReceitaExported}
               onCopyText={handleCopyText}
             />
           )}
