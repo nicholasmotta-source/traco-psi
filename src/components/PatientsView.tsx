@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   NotebookPen,
@@ -60,6 +61,12 @@ export function PatientsView({
   const [formPhone, setFormPhone] = useState("");
   const [formEmail, setFormEmail] = useState("");
   const [formCpf, setFormCpf] = useState("");
+  const [formBirthDate, setFormBirthDate] = useState("");
+  const [formCity, setFormCity] = useState("");
+  const [formAddress, setFormAddress] = useState("");
+  const [formEmergencyContact, setFormEmergencyContact] = useState("");
+  const [formProfession, setFormProfession] = useState("");
+  const [formHowFound, setFormHowFound] = useState("");
   const [formGuardian, setFormGuardian] = useState("");
   const [formFee, setFormFee] = useState(String(data.settings.defaultFee));
   const [formPaymentType, setFormPaymentType] =
@@ -94,6 +101,12 @@ export function PatientsView({
     setFormPhone("");
     setFormEmail("");
     setFormCpf("");
+    setFormBirthDate("");
+    setFormCity("");
+    setFormAddress("");
+    setFormEmergencyContact("");
+    setFormProfession("");
+    setFormHowFound("");
     setFormGuardian("");
     setFormFee(String(data.settings.defaultFee));
     setFormPaymentType("particular");
@@ -107,6 +120,12 @@ export function PatientsView({
     setFormPhone(patient.phone);
     setFormEmail(patient.email);
     setFormCpf(patient.cpf);
+    setFormBirthDate(patient.birthDate || "");
+    setFormCity(patient.city || "");
+    setFormAddress(patient.address || "");
+    setFormEmergencyContact(patient.emergencyContact || "");
+    setFormProfession(patient.profession || "");
+    setFormHowFound(patient.howFound || "");
     setFormGuardian(patient.guardianName || "");
     setFormFee(String(patient.fee));
     setFormPaymentType(patient.paymentType);
@@ -126,6 +145,12 @@ export function PatientsView({
         phone: formPhone.trim(),
         email: formEmail.trim(),
         cpf: formCpf.trim(),
+        birthDate: formBirthDate || undefined,
+        city: formCity.trim() || undefined,
+        address: formAddress.trim() || undefined,
+        emergencyContact: formEmergencyContact.trim() || undefined,
+        profession: formProfession.trim() || undefined,
+        howFound: formHowFound.trim() || undefined,
         guardianName: formGuardian.trim() || undefined,
         fee: Number(formFee) || data.settings.defaultFee,
         paymentType: formPaymentType,
@@ -141,6 +166,12 @@ export function PatientsView({
       phone: formPhone.trim(),
       email: formEmail.trim(),
       cpf: formCpf.trim(),
+      birthDate: formBirthDate || undefined,
+      city: formCity.trim() || undefined,
+      address: formAddress.trim() || undefined,
+      emergencyContact: formEmergencyContact.trim() || undefined,
+      profession: formProfession.trim() || undefined,
+      howFound: formHowFound.trim() || undefined,
       guardianName: formGuardian.trim() || undefined,
       fee: Number(formFee) || data.settings.defaultFee,
       paymentType: formPaymentType,
@@ -155,6 +186,12 @@ export function PatientsView({
     setFormPhone("");
     setFormEmail("");
     setFormCpf("");
+    setFormBirthDate("");
+    setFormCity("");
+    setFormAddress("");
+    setFormEmergencyContact("");
+    setFormProfession("");
+    setFormHowFound("");
     setFormGuardian("");
     setFormNotes("");
   };
@@ -324,6 +361,34 @@ export function PatientsView({
                       {formatName(selected.guardianName, discreet)}
                     </p>
                   )}
+                  {!discreet &&
+                    (selected.city ||
+                      selected.address ||
+                      selected.birthDate ||
+                      selected.emergencyContact ||
+                      selected.profession ||
+                      selected.howFound) && (
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                        {selected.birthDate && (
+                          <span>
+                            Nasc.: {formatShortDate(selected.birthDate)}
+                          </span>
+                        )}
+                        {selected.city && <span>Cidade: {selected.city}</span>}
+                        {selected.address && (
+                          <span>Endereço: {selected.address}</span>
+                        )}
+                        {selected.profession && (
+                          <span>Profissão: {selected.profession}</span>
+                        )}
+                        {selected.emergencyContact && (
+                          <span>Emergência: {selected.emergencyContact}</span>
+                        )}
+                        {selected.howFound && (
+                          <span>Origem: {selected.howFound}</span>
+                        )}
+                      </div>
+                    )}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -541,12 +606,14 @@ export function PatientsView({
       </div>
 
       {/* Modal Novo Paciente */}
-      {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-          <form
-            onSubmit={handleCreate}
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
-          >
+      {showNewModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]">
+            <form
+              onSubmit={handleCreate}
+              className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            >
             <h3 className="text-lg font-semibold text-slate-900">
               {editingPatientId
                 ? `Editar ${data.settings.clientTerm.toLowerCase()}`
@@ -597,6 +664,77 @@ export function PatientsView({
                   type="email"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Data de nascimento
+                </label>
+                <input
+                  type="date"
+                  value={formBirthDate}
+                  onChange={(e) => setFormBirthDate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Cidade / UF
+                </label>
+                <input
+                  value={formCity}
+                  onChange={(e) => setFormCity(e.target.value)}
+                  placeholder="Ex.: Porto Alegre / RS"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Endereço
+                </label>
+                <input
+                  value={formAddress}
+                  onChange={(e) => setFormAddress(e.target.value)}
+                  placeholder="Rua, número, bairro"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Contato de emergência
+                </label>
+                <input
+                  value={formEmergencyContact}
+                  onChange={(e) => setFormEmergencyContact(e.target.value)}
+                  placeholder="Nome e telefone"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Profissão / ocupação
+                </label>
+                <input
+                  value={formProfession}
+                  onChange={(e) => setFormProfession(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Como chegou / indicação
+                </label>
+                <input
+                  value={formHowFound}
+                  onChange={(e) => setFormHowFound(e.target.value)}
+                  placeholder="Ex.: Instagram, indicação..."
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 />
               </div>
@@ -674,8 +812,9 @@ export function PatientsView({
               </button>
             </div>
           </form>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
