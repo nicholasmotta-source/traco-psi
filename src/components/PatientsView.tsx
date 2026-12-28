@@ -189,8 +189,8 @@ export function PatientsView({
 
       {/* Filtros */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-          {(["ativo", "pausa", "alta", "todos"] as const).map((status) => (
+        <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1">
+          {(["ativo", "espera", "pausa", "alta", "todos"] as const).map((status) => (
             <button
               key={status}
               onClick={() => setFilter(status)}
@@ -204,9 +204,11 @@ export function PatientsView({
                 ? "Todos"
                 : status === "ativo"
                   ? "Ativos"
-                  : status === "pausa"
-                    ? "Em pausa"
-                    : "Alta"}
+                  : status === "espera"
+                    ? "Espera"
+                    : status === "pausa"
+                      ? "Em pausa"
+                      : "Alta"}
             </button>
           ))}
         </div>
@@ -265,9 +267,11 @@ export function PatientsView({
                       ·{" "}
                       {patient.status === "ativo"
                         ? "Ativo"
-                        : patient.status === "pausa"
-                          ? "Em pausa"
-                          : "Alta"}
+                        : patient.status === "espera"
+                          ? "Lista de espera"
+                          : patient.status === "pausa"
+                            ? "Em pausa"
+                            : "Alta"}
                     </p>
                   </div>
                 </button>
@@ -334,6 +338,7 @@ export function PatientsView({
                     className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
                   >
                     <option value="ativo">Ativo</option>
+                    <option value="espera">Lista de espera</option>
                     <option value="pausa">Em pausa</option>
                     <option value="alta">Alta</option>
                   </select>

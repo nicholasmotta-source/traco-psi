@@ -1,5 +1,5 @@
 export type Modality = "presencial" | "online";
-export type PatientStatus = "ativo" | "pausa" | "alta";
+export type PatientStatus = "ativo" | "espera" | "pausa" | "alta";
 export type PaymentType = "particular" | "convenio";
 export type Frequency = "semanal" | "quinzenal";
 export type SessionStatus =
