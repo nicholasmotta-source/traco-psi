@@ -114,7 +114,25 @@ export function ImportModal({
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
+    if (file.size > 5 * 1024 * 1024) {
+      e.target.value = "";
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
+      try {
+        const XLSX = await import("xlsx");
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const firstSheet = wb.SheetNames[0];
+        if (firstSheet) {
+          const ws = wb.Sheets[firstSheet];
+          const tsv = XLSX.utils.sheet_to_csv(ws, { FS: "\t" });
+          setRawText(tsv);
+        }
+      } catch {
+        // ignora erro de leitura
+      }
       e.target.value = "";
       return;
     }
@@ -201,12 +219,12 @@ export function ImportModal({
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Upload className="h-3.5 w-3.5" />
-            Selecionar arquivo (.csv / .txt)
+            Selecionar arquivo (.xlsx / .csv / .txt)
           </button>
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,.tsv,.txt,text/csv,text/plain"
+            accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain"
             onChange={handleFile}
             className="hidden"
           />
