@@ -24,6 +24,7 @@ import {
   pluralize,
   toISODate,
 } from "@/lib/utils";
+import { SessionAlertsBanner } from "./SessionAlertsBanner";
 
 interface TodayViewProps {
   data: AppData;
@@ -130,6 +131,11 @@ export function TodayView({
 
   return (
     <div className="space-y-6">
+      <SessionAlertsBanner
+        data={data}
+        discreet={discreet}
+        onUpdateSessionStatus={onUpdateSessionStatus}
+      />
       {/* Saudação */}
       <div className="flex flex-col gap-4 rounded-3xl border border-brand-100/80 bg-white/80 p-5 shadow-sm backdrop-blur sm:flex-row sm:items-end sm:justify-between sm:p-6">
         <div className="flex-1">
