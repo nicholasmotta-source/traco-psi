@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, KeyRound, Lock, LogIn, Mail, UserPlus } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase";
 import { BrandLogo } from "./BrandLogo";
@@ -483,6 +484,16 @@ export function AuthGate({
               Voltar para o login
             </button>
           )}
+
+          <p className="pt-1 text-[11px] text-slate-400">
+            <Link href="/privacidade" className="hover:text-slate-600 hover:underline">
+              Privacidade (LGPD)
+            </Link>{" "}
+            ·{" "}
+            <Link href="/termos" className="hover:text-slate-600 hover:underline">
+              Termos de Uso
+            </Link>
+          </p>
         </div>
       </div>
     </div>
