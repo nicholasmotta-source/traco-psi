@@ -62,6 +62,7 @@ export function PatientsView({
   const [formEmail, setFormEmail] = useState("");
   const [formCpf, setFormCpf] = useState("");
   const [formBirthDate, setFormBirthDate] = useState("");
+  const [formGender, setFormGender] = useState("");
   const [formCity, setFormCity] = useState("");
   const [formAddress, setFormAddress] = useState("");
   const [formEmergencyContact, setFormEmergencyContact] = useState("");
@@ -102,6 +103,7 @@ export function PatientsView({
     setFormEmail("");
     setFormCpf("");
     setFormBirthDate("");
+    setFormGender("");
     setFormCity("");
     setFormAddress("");
     setFormEmergencyContact("");
@@ -121,6 +123,7 @@ export function PatientsView({
     setFormEmail(patient.email);
     setFormCpf(patient.cpf);
     setFormBirthDate(patient.birthDate || "");
+    setFormGender(patient.gender || "");
     setFormCity(patient.city || "");
     setFormAddress(patient.address || "");
     setFormEmergencyContact(patient.emergencyContact || "");
@@ -146,6 +149,7 @@ export function PatientsView({
         email: formEmail.trim(),
         cpf: formCpf.trim(),
         birthDate: formBirthDate || undefined,
+        gender: formGender.trim() || undefined,
         city: formCity.trim() || undefined,
         address: formAddress.trim() || undefined,
         emergencyContact: formEmergencyContact.trim() || undefined,
@@ -167,6 +171,7 @@ export function PatientsView({
       email: formEmail.trim(),
       cpf: formCpf.trim(),
       birthDate: formBirthDate || undefined,
+      gender: formGender.trim() || undefined,
       city: formCity.trim() || undefined,
       address: formAddress.trim() || undefined,
       emergencyContact: formEmergencyContact.trim() || undefined,
@@ -187,6 +192,7 @@ export function PatientsView({
     setFormEmail("");
     setFormCpf("");
     setFormBirthDate("");
+    setFormGender("");
     setFormCity("");
     setFormAddress("");
     setFormEmergencyContact("");
@@ -678,6 +684,23 @@ export function PatientsView({
                   onChange={(e) => setFormBirthDate(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Gênero
+                </label>
+                <select
+                  value={formGender}
+                  onChange={(e) => setFormGender(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                >
+                  <option value="">Não informado</option>
+                  <option value="Feminino">Feminino</option>
+                  <option value="Masculino">Masculino</option>
+                  <option value="Não-binário">Não-binário</option>
+                  <option value="Outro">Outro</option>
+                </select>
               </div>
 
               <div>

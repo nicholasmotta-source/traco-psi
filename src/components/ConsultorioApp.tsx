@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  BarChart3,
   CalendarDays,
   Eye,
   EyeOff,
@@ -44,10 +45,11 @@ import { ScheduleView } from "./ScheduleView";
 import { PatientsView } from "./PatientsView";
 import { FinanceView } from "./FinanceView";
 import { DocumentsView } from "./DocumentsView";
+import { ReportsView } from "./ReportsView";
 import { SettingsModal } from "./SettingsModal";
 import { SessionRecordModal } from "./SessionRecordModal";
 
-type TabId = "hoje" | "agenda" | "pacientes" | "financeiro" | "documentos";
+type TabId = "hoje" | "agenda" | "pacientes" | "financeiro" | "documentos" | "relatorios";
 
 const RESET_MARKER_KEY = "traco_psi_reset_v2";
 
@@ -578,6 +580,12 @@ export function ConsultorioApp() {
       icon: <FileText className="h-4 w-4" />,
       activeClass: "bg-petroleo-700 text-white shadow-sm",
     },
+    {
+      id: "relatorios",
+      label: "Relatórios",
+      icon: <BarChart3 className="h-4 w-4" />,
+      activeClass: "bg-salvia-600 text-white shadow-sm",
+    },
   ];
 
   if (isSupabaseConfigured && !hydrated) {
@@ -856,6 +864,10 @@ export function ConsultorioApp() {
                 )
               }
             />
+          )}
+
+          {activeTab === "relatorios" && (
+            <ReportsView data={data} discreet={discreet} />
           )}
         </div>
       </main>

@@ -40,6 +40,7 @@ export interface Patient {
   email: string;
   cpf: string;
   birthDate?: string;
+  gender?: string;
   address?: string;
   city?: string;
   emergencyContact?: string;
