@@ -426,10 +426,10 @@ export function SettingsModal({
             </h4>
             <p className="text-xs text-slate-500">
               {form.lastBackupAt
-                ? `Último backup baixado em ${new Date(
+                ? `Baixe todos os seus dados (pacientes, agenda, sessões e financeiro) para backup ou uso em outras ferramentas. Último download: ${new Date(
                     form.lastBackupAt
                   ).toLocaleString("pt-BR")}.`
-                : "Baixe uma cópia local em JSON quando quiser."}
+                : "Baixe todos os seus dados (pacientes, agenda, sessões e financeiro) para fazer backup ou usar em outras ferramentas."}
             </p>
           </div>
 

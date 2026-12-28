@@ -469,6 +469,51 @@ export function ConsultorioApp() {
     updateData({ ...data, payments }, "Pagamento marcado como recebido!", true);
   };
 
+  const handleUnmarkPaid = (patientId: string, month: string) => {
+    const payments = data.payments.map((p) =>
+      p.patientId === patientId && p.month === month
+        ? { ...p, status: "pendente" as const, paidAt: undefined }
+        : p
+    );
+    updateData({ ...data, payments }, "Pagamento revertido para pendente.", true);
+  };
+
+  const handleMarkBillingSent = (
+    patientId: string,
+    month: string,
+    amount: number
+  ) => {
+    const existing = data.payments.find(
+      (p) => p.patientId === patientId && p.month === month
+    );
+    const todayISO = toISODate(new Date());
+    const payments = existing
+      ? data.payments.map((p) =>
+          p.id === existing.id ? { ...p, billingSentAt: todayISO } : p
+        )
+      : [
+          ...data.payments,
+          {
+            id: generateId("pay"),
+            patientId,
+            month,
+            amount,
+            status: "pendente" as const,
+            billingSentAt: todayISO,
+            receiptStatus: "pendente" as const,
+            description: `Fechamento ${month}`,
+          },
+        ];
+    updateData({ ...data, payments });
+  };
+
+  const handleToggleSessionPaid = (sessionId: string) => {
+    const sessions = data.sessions.map((s) =>
+      s.id === sessionId ? { ...s, paid: !s.paid } : s
+    );
+    updateData({ ...data, sessions }, "Status da sessão atualizado.", true);
+  };
+
   const handleToggleReceipt = (paymentId: string) => {
     const todayISO = toISODate(new Date());
     const payments = data.payments.map((p) => {
@@ -769,6 +814,9 @@ export function ConsultorioApp() {
               data={data}
               discreet={discreet}
               onMarkPaid={handleMarkPaid}
+              onUnmarkPaid={handleUnmarkPaid}
+              onMarkBillingSent={handleMarkBillingSent}
+              onToggleSessionPaid={handleToggleSessionPaid}
               onToggleReceipt={handleToggleReceipt}
               onCopyText={handleCopyText}
             />

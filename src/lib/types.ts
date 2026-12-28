@@ -68,6 +68,7 @@ export interface Session {
   modality: Modality;
   status: SessionStatus;
   priceSnapshot: number;
+  paid?: boolean; // Pagamento avulso por sessão
   quickNote?: string;
   googleEventId?: string;
   // Registro estruturado local (sem IA em nuvem)
@@ -86,6 +87,7 @@ export interface PaymentRecord {
   amount: number;
   status: "pendente" | "pago";
   paidAt?: string;
+  billingSentAt?: string; // Data em que a cobrança foi copiada/enviada
   receiptStatus: "pendente" | "emitido";
   receiptIssuedAt?: string;
   description?: string;

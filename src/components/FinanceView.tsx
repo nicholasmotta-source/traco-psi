@@ -4,8 +4,10 @@ import { useState } from "react";
 import {
   CheckCircle2,
   Copy,
+  Download,
   FileText,
   MessageCircle,
+  Undo2,
   Wallet,
 } from "lucide-react";
 import { AppData } from "@/lib/types";
@@ -24,6 +26,9 @@ interface FinanceViewProps {
   data: AppData;
   discreet: boolean;
   onMarkPaid: (patientId: string, month: string, amount: number) => void;
+  onUnmarkPaid: (patientId: string, month: string) => void;
+  onMarkBillingSent: (patientId: string, month: string, amount: number) => void;
+  onToggleSessionPaid: (sessionId: string) => void;
   onToggleReceipt: (paymentId: string) => void;
   onCopyText: (text: string, label: string) => void;
 }
@@ -32,6 +37,9 @@ export function FinanceView({
   data,
   discreet,
   onMarkPaid,
+  onUnmarkPaid,
+  onMarkBillingSent,
+  onToggleSessionPaid,
   onToggleReceipt,
   onCopyText,
 }: FinanceViewProps) {
@@ -130,6 +138,55 @@ export function FinanceView({
         .replaceAll("{pix}", data.settings.pixKey || "");
     }
     return `Oi, ${firstName}! Segue o fechamento de ${monthLabel}:\n\n• ${item.sessions.length} sessão(ões): ${dates}\n• Total: ${totalText}\n\nChave Pix: ${data.settings.pixKey}\n\nQuando fizer, me manda o comprovante por aqui. Obrigada!`;
+  };
+
+  const handleExportCsv = () => {
+    const header = "Paciente,Tipo,Sessoes,Total,Status,Cobranca_Enviada,Pago_Em\n";
+    const rows = groupedByPatient
+      .map((item) => {
+        const status =
+          item.patient.paymentType === "convenio"
+            ? "convenio"
+            : item.paid
+              ? "pago"
+              : "pendente";
+        const name = `"${item.patient.name.replaceAll('"', '""')}"`;
+        const total = item.total.toFixed(2).replace(".", ",");
+        return [
+          name,
+          item.patient.paymentType,
+          item.sessions.length,
+          `"${total}"`,
+          status,
+          item.payment?.billingSentAt || "",
+          item.payment?.paidAt || "",
+        ].join(",");
+      })
+      .join("\n");
+    const blob = new Blob([`\uFEFF${header}${rows}`], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `fechamento-${selectedMonth}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const buildSummaryText = () => {
+    const lines = groupedByPatient.map((g) => {
+      const status =
+        g.patient.paymentType === "convenio"
+          ? "Convênio"
+          : g.paid
+            ? "Pago"
+            : g.payment?.billingSentAt
+              ? "Cobrança enviada"
+              : "Pendente";
+      return `• ${g.patient.name}: ${g.sessions.length} sessão(ões) — ${formatCurrency(g.total)} (${status})`;
+    });
+    return `Fechamento ${formatMonthLabel(selectedMonth)}\n\n${lines.join("\n")}\n\nTotal do mês: ${formatCurrency(monthTotal)}\nFalta receber: ${formatCurrency(monthReceivable)}`;
   };
 
   return (
@@ -268,6 +325,32 @@ export function FinanceView({
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">
+              Clique em uma sessão para marcar/desmarcar como <strong>paga avulsa</strong>.
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() =>
+                  onCopyText(buildSummaryText(), "Resumo do mês copiado!")
+                }
+                disabled={groupedByPatient.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copiar resumo
+              </button>
+              <button
+                onClick={handleExportCsv}
+                disabled={groupedByPatient.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Exportar CSV
+              </button>
+            </div>
+          </div>
+
           <div className="space-y-3">
             {groupedByPatient.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -294,27 +377,36 @@ export function FinanceView({
                           <CheckCircle2 className="h-3 w-3" />
                           Recebido
                         </span>
+                      ) : item.payment?.billingSentAt ? (
+                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
+                          Cobrança enviada ({formatShortDate(item.payment.billingSentAt)})
+                        </span>
                       ) : null}
                     </div>
 
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {item.sessions.map((s) => (
-                        <span
+                        <button
                           key={s.id}
+                          type="button"
+                          onClick={() => onToggleSessionPaid(s.id)}
                           title={
-                            s.status === "falta_cobrada"
-                              ? "Falta sem aviso (cobrada)"
-                              : "Realizada"
+                            s.paid
+                              ? "Sessão paga (clique para desmarcar)"
+                              : "Clique para marcar esta sessão como paga avulsa"
                           }
-                          className={`rounded-md px-2 py-0.5 text-xs font-medium ${
-                            s.status === "falta_cobrada"
-                              ? "bg-rose-100 text-rose-700"
-                              : "bg-slate-100 text-slate-700"
+                          className={`rounded-md px-2 py-0.5 text-xs font-medium transition ${
+                            s.paid
+                              ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200"
+                              : s.status === "falta_cobrada"
+                                ? "bg-rose-100 text-rose-700 hover:bg-rose-200"
+                                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                           }`}
                         >
                           dia {formatDayNumber(s.date)}
                           {s.status === "falta_cobrada" ? " · falta" : ""}
-                        </span>
+                          {s.paid ? " ✓" : ""}
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -324,19 +416,36 @@ export function FinanceView({
                       {formatCurrency(item.total, discreet)}
                     </span>
 
+                    {item.patient.paymentType !== "convenio" && item.paid && (
+                      <button
+                        onClick={() =>
+                          onUnmarkPaid(item.patient.id, selectedMonth)
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        <Undo2 className="h-3.5 w-3.5" />
+                        Desfazer
+                      </button>
+                    )}
+
                     {item.patient.paymentType !== "convenio" && !item.paid && (
                       <>
                         <button
-                          onClick={() =>
+                          onClick={() => {
                             onCopyText(
                               buildBillingMessage(item),
-                              "Mensagem de cobrança copiada!"
-                            )
-                          }
+                              "Mensagem de cobrança copiada e marcada como enviada!"
+                            );
+                            onMarkBillingSent(
+                              item.patient.id,
+                              selectedMonth,
+                              item.total
+                            );
+                          }}
                           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                         >
                           <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
-                          Cobrar
+                          {item.payment?.billingSentAt ? "Reenviar" : "Cobrar"}
                         </button>
                         <button
                           onClick={() =>
