@@ -117,11 +117,19 @@ export function FinanceView({
           : formatShortDate(s.date)
       )
       .join(", ");
-    return `Oi, ${firstName}! Segue o fechamento de ${formatMonthLabel(
-      selectedMonth
-    )}:\n\n• ${item.sessions.length} sessão(ões): ${dates}\n• Total: ${formatCurrency(
-      item.total
-    )}\n\nChave Pix: ${data.settings.pixKey}\n\nQuando fizer, me manda o comprovante por aqui. Obrigada!`;
+    const monthLabel = formatMonthLabel(selectedMonth);
+    const totalText = formatCurrency(item.total);
+    const template = data.settings.msgBillingTemplate?.trim();
+    if (template) {
+      return template
+        .replaceAll("{nome}", firstName)
+        .replaceAll("{mes}", monthLabel)
+        .replaceAll("{qtd}", String(item.sessions.length))
+        .replaceAll("{datas}", dates)
+        .replaceAll("{valor}", totalText)
+        .replaceAll("{pix}", data.settings.pixKey || "");
+    }
+    return `Oi, ${firstName}! Segue o fechamento de ${monthLabel}:\n\n• ${item.sessions.length} sessão(ões): ${dates}\n• Total: ${totalText}\n\nChave Pix: ${data.settings.pixKey}\n\nQuando fizer, me manda o comprovante por aqui. Obrigada!`;
   };
 
   return (

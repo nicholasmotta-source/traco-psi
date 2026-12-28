@@ -117,6 +117,14 @@ export function TodayView({
         ? `online (${data.settings.onlineLink || "link enviado em breve"})`
         : "no consultório";
     const dayText = session.date === todayISO ? "hoje" : "amanhã";
+    const template = data.settings.msgReminderTemplate?.trim();
+    if (template) {
+      return template
+        .replaceAll("{nome}", firstName)
+        .replaceAll("{dia}", dayText)
+        .replaceAll("{horario}", session.time)
+        .replaceAll("{local}", where);
+    }
     return `Oi, ${firstName}! Passando para confirmar nossa sessão ${dayText} às ${session.time}, ${where}. Qualquer imprevisto me avisa por aqui. Até lá!`;
   };
 

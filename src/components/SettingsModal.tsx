@@ -338,6 +338,69 @@ export function SettingsModal({
             </div>
           </div>
 
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+            <div>
+              <h4 className="text-sm font-semibold text-slate-900">
+                Mensagens automáticas (WhatsApp)
+              </h4>
+              <p className="text-[11px] text-slate-500">
+                Personalize os textos copiados pelos botões. Deixe em branco para usar o padrão.
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Lembrete de sessão{" "}
+                <span className="font-normal text-slate-400">
+                  ({`{nome}`}, {`{dia}`}, {`{horario}`}, {`{local}`})
+                </span>
+              </label>
+              <textarea
+                rows={2}
+                value={form.msgReminderTemplate || ""}
+                onChange={(e) =>
+                  setForm({ ...form, msgReminderTemplate: e.target.value })
+                }
+                placeholder="Oi, {nome}! Passando para confirmar nossa sessão {dia} às {horario}, {local}. Qualquer imprevisto me avisa por aqui. Até lá!"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Horários livres{" "}
+                <span className="font-normal text-slate-400">({`{horarios}`})</span>
+              </label>
+              <textarea
+                rows={2}
+                value={form.msgFreeSlotsTemplate || ""}
+                onChange={(e) =>
+                  setForm({ ...form, msgFreeSlotsTemplate: e.target.value })
+                }
+                placeholder={"Oi! Seguem meus horários livres disponíveis para atendimento:\n\n{horarios}\n\nQual fica melhor para você?"}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Cobrança mensal{" "}
+                <span className="font-normal text-slate-400">
+                  ({`{nome}`}, {`{mes}`}, {`{qtd}`}, {`{datas}`}, {`{valor}`}, {`{pix}`})
+                </span>
+              </label>
+              <textarea
+                rows={3}
+                value={form.msgBillingTemplate || ""}
+                onChange={(e) =>
+                  setForm({ ...form, msgBillingTemplate: e.target.value })
+                }
+                placeholder={"Oi, {nome}! Segue o fechamento de {mes}:\n\n• {qtd} sessão(ões): {datas}\n• Total: {valor}\n\nChave Pix: {pix}\n\nQuando fizer, me manda o comprovante por aqui. Obrigada!"}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
           <div className="flex justify-end gap-2 border-b border-slate-100 pb-4">
             <button
               type="button"

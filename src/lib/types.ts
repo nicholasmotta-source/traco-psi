@@ -24,6 +24,9 @@ export interface Settings {
   workDays: number[]; // 1 = Seg ... 6 = Sab
   onlineLink: string;
   lastBackupAt?: string;
+  msgReminderTemplate?: string;
+  msgFreeSlotsTemplate?: string;
+  msgBillingTemplate?: string;
   googleClientId?: string;
   googleDriveAutoBackup?: boolean;
   googleDriveFileId?: string;

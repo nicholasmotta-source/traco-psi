@@ -101,7 +101,12 @@ export function ScheduleView({
         samples.push(`• ${DAY_NAMES[day]}: ${freeHours.slice(0, 3).join(", ")}`);
       }
     }
-    return `Oi! Seguem meus horários livres disponíveis para atendimento:\n\n${samples.join("\n")}\n\nQual fica melhor para você?`;
+    const listText = samples.join("\n");
+    const template = data.settings.msgFreeSlotsTemplate?.trim();
+    if (template) {
+      return template.replaceAll("{horarios}", listText);
+    }
+    return `Oi! Seguem meus horários livres disponíveis para atendimento:\n\n${listText}\n\nQual fica melhor para você?`;
   };
 
   const nextDateForWeekday = (weekday: number) => {
