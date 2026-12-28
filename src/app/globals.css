@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background-color: #faf7f2;
+  background-image:
+    radial-gradient(circle at 10% 12%, rgba(109, 140, 126, 0.11), transparent 38%),
+    radial-gradient(circle at 90% 8%, rgba(201, 125, 96, 0.1), transparent 36%),
+    radial-gradient(circle at 82% 88%, rgba(41, 71, 90, 0.06), transparent 40%),
+    radial-gradient(circle at 16% 85%, rgba(239, 234, 224, 0.7), transparent 42%);
+  background-attachment: fixed;
+  color: #29475a;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide {
+  animation: fadeSlideIn 180ms ease-out both;
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: #d6cebc;
+    border-radius: 9999px;
+  }
+}
