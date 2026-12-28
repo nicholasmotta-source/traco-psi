@@ -691,16 +691,14 @@ export function SettingsModal({
         <ImportModal
           data={data}
           onClose={() => setShowImport(false)}
-          onImportPatients={(patients) => {
+          onImportBoth={(patients, payments) => {
             onReplaceData(
-              { ...data, patients: [...patients, ...data.patients] },
-              `${patients.length} paciente(s) importado(s)!`
-            );
-          }}
-          onImportPayments={(payments) => {
-            onReplaceData(
-              { ...data, payments: [...data.payments, ...payments] },
-              `${payments.length} lançamento(s) financeiro(s) importado(s)!`
+              {
+                ...data,
+                patients: [...patients, ...data.patients],
+                payments: [...data.payments, ...payments],
+              },
+              `Importados ${patients.length} paciente(s) e ${payments.length} lançamento(s)!`
             );
           }}
         />

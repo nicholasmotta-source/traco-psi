@@ -8,108 +8,144 @@ import { generateId, toISODate } from "@/lib/utils";
 interface ImportModalProps {
   data: AppData;
   onClose: () => void;
-  onImportPatients: (patients: Patient[]) => void;
-  onImportPayments: (payments: PaymentRecord[]) => void;
+  onImportBoth: (patients: Patient[], payments: PaymentRecord[]) => void;
 }
 
 function splitRow(line: string): string[] {
   const trimmed = line.trim();
   if (!trimmed) return [];
   if (trimmed.includes("\t")) return trimmed.split("\t").map((c) => c.trim());
-  if (trimmed.includes(";")) return trimmed.split(";").map((c) => c.trim().replace(/^"|"$/g, ""));
+  if (trimmed.includes(";"))
+    return trimmed.split(";").map((c) => c.trim().replace(/^"|"$/g, ""));
   return trimmed.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
 }
 
 function parseMoney(raw: string, fallback: number): number {
-  const cleaned = raw.replace(/[R$\s]/g, "").replace(/\./g, "").replace(",", ".");
+  const cleaned = raw
+    .replace(/[R$\s]/g, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
   const n = Number(cleaned);
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
-export function ImportModal({
-  data,
-  onClose,
-  onImportPatients,
-  onImportPayments,
-}: ImportModalProps) {
-  const [kind, setKind] = useState<"pacientes" | "financeiro">("pacientes");
+function findCol(headers: string[], keywords: string[]): number {
+  return headers.findIndex((h) => keywords.some((k) => h.includes(k)));
+}
+
+export function ImportModal({ data, onClose, onImportBoth }: ImportModalProps) {
   const [rawText, setRawText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const previewPatients = useMemo(() => {
-    if (kind !== "pacientes" || !rawText.trim()) return [];
+  const parsed = useMemo(() => {
+    const newPatients: Patient[] = [];
+    const newPayments: PaymentRecord[] = [];
+    if (!rawText.trim()) return { newPatients, newPayments };
+
     const lines = rawText
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
-    const results: Patient[] = [];
+    if (lines.length === 0) return { newPatients, newPayments };
+
+    const firstCols = splitRow(lines[0]).map((c) => c.toLowerCase());
+    const looksLikeHeader = firstCols.some(
+      (c) =>
+        c.includes("nome") ||
+        c.includes("paciente") ||
+        c.includes("telefone") ||
+        c.includes("valor")
+    );
+
+    const idx = looksLikeHeader
+      ? {
+          name: findCol(firstCols, ["nome", "paciente", "cliente"]),
+          phone: findCol(firstCols, ["tel", "whats", "cel", "fone"]),
+          email: findCol(firstCols, ["email", "e-mail"]),
+          cpf: findCol(firstCols, ["cpf"]),
+          fee: findCol(firstCols, ["valor", "preco", "preço", "honor"]),
+          city: findCol(firstCols, ["cidade", "municipio", "município"]),
+          month: findCol(firstCols, ["mes", "mês", "compet", "refer"]),
+          status: findCol(firstCols, ["status", "pago", "situacao", "situação"]),
+          notes: findCol(firstCols, ["obs", "nota", "anota"]),
+        }
+      : {
+          name: 0,
+          phone: 1,
+          email: 2,
+          cpf: 3,
+          fee: 4,
+          city: 5,
+          month: 6,
+          status: 7,
+          notes: 8,
+        };
+
+    const startRow = looksLikeHeader ? 1 : 0;
     const today = toISODate(new Date());
+    const currentMonth = today.slice(0, 7);
 
-    for (let i = 0; i < lines.length; i++) {
+    const knownByName = new Map<string, Patient>();
+    for (const p of data.patients) {
+      knownByName.set(p.name.trim().toLowerCase(), p);
+    }
+
+    for (let i = startRow; i < lines.length; i++) {
       const cols = splitRow(lines[i]);
-      if (cols.length === 0) continue;
-      // pula cabeçalho óbvio
-      if (i === 0 && cols[0].toLowerCase().includes("nome")) continue;
-      const name = cols[0];
+      const name = idx.name >= 0 ? (cols[idx.name] || "").trim() : "";
       if (!name) continue;
-      results.push({
-        id: generateId("p"),
-        name,
-        phone: cols[1] || "",
-        email: cols[2] || "",
-        cpf: cols[3] || "",
-        fee: cols[4] ? parseMoney(cols[4], data.settings.defaultFee) : data.settings.defaultFee,
-        city: cols[5] || undefined,
-        paymentType: "particular",
-        status: "ativo",
-        startDate: today,
-        notes: cols[6] || "",
-      });
-    }
-    return results;
-  }, [kind, rawText, data.settings.defaultFee]);
 
-  const previewPayments = useMemo(() => {
-    if (kind !== "financeiro" || !rawText.trim()) return [];
-    const lines = rawText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const results: PaymentRecord[] = [];
-    const currentMonth = toISODate(new Date()).slice(0, 7);
+      const key = name.toLowerCase();
+      let patient = knownByName.get(key);
+      const feeVal =
+        idx.fee >= 0 && cols[idx.fee]
+          ? parseMoney(cols[idx.fee], data.settings.defaultFee)
+          : data.settings.defaultFee;
 
-    for (let i = 0; i < lines.length; i++) {
-      const cols = splitRow(lines[i]);
-      if (cols.length === 0) continue;
-      if (
-        i === 0 &&
-        (cols[0].toLowerCase().includes("paciente") ||
-          cols[0].toLowerCase().includes("nome"))
-      ) {
-        continue;
+      if (!patient) {
+        patient = {
+          id: generateId("p"),
+          name,
+          phone: idx.phone >= 0 ? cols[idx.phone] || "" : "",
+          email: idx.email >= 0 ? cols[idx.email] || "" : "",
+          cpf: idx.cpf >= 0 ? cols[idx.cpf] || "" : "",
+          fee: feeVal,
+          city: idx.city >= 0 && cols[idx.city] ? cols[idx.city] : undefined,
+          paymentType: "particular",
+          status: "ativo",
+          startDate: today,
+          notes: idx.notes >= 0 ? cols[idx.notes] || "" : "",
+        };
+        knownByName.set(key, patient);
+        newPatients.push(patient);
       }
-      const pName = cols[0].toLowerCase();
-      const matched = data.patients.find((p) =>
-        p.name.toLowerCase().includes(pName)
-      );
-      if (!matched) continue;
-      const month = /^\d{4}-\d{2}$/.test(cols[1] || "") ? cols[1] : currentMonth;
-      const amount = cols[2] ? parseMoney(cols[2], matched.fee) : matched.fee;
-      const statusRaw = (cols[3] || "").toLowerCase();
-      const isPaid = statusRaw.includes("pago") || statusRaw.includes("sim") || statusRaw.includes("ok");
-      results.push({
-        id: generateId("pay"),
-        patientId: matched.id,
-        month,
-        amount,
-        status: isPaid ? "pago" : "pendente",
-        paidAt: isPaid ? toISODate(new Date()) : undefined,
-        receiptStatus: "pendente",
-        description: `Importado (${month})`,
-      });
+
+      // Se a linha tiver mês ou status financeiro, cria também o lançamento
+      const rawMonth = idx.month >= 0 ? (cols[idx.month] || "").trim() : "";
+      const rawStatus =
+        idx.status >= 0 ? (cols[idx.status] || "").trim().toLowerCase() : "";
+      if (rawMonth || rawStatus) {
+        const month = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : currentMonth;
+        const isPaid =
+          rawStatus.includes("pago") ||
+          rawStatus.includes("sim") ||
+          rawStatus.includes("ok") ||
+          rawStatus.includes("recebido");
+        newPayments.push({
+          id: generateId("pay"),
+          patientId: patient.id,
+          month,
+          amount: feeVal,
+          status: isPaid ? "pago" : "pendente",
+          paidAt: isPaid ? today : undefined,
+          receiptStatus: "pendente",
+          description: `Importado (${month})`,
+        });
+      }
     }
-    return results;
-  }, [kind, rawText, data.patients]);
+
+    return { newPatients, newPayments };
+  }, [rawText, data.patients, data.settings.defaultFee]);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -141,18 +177,7 @@ export function ImportModal({
     e.target.value = "";
   };
 
-  const handleConfirm = () => {
-    if (kind === "pacientes" && previewPatients.length > 0) {
-      onImportPatients(previewPatients);
-      onClose();
-    } else if (kind === "financeiro" && previewPayments.length > 0) {
-      onImportPayments(previewPayments);
-      onClose();
-    }
-  };
-
-  const count =
-    kind === "pacientes" ? previewPatients.length : previewPayments.length;
+  const totalCount = parsed.newPatients.length + parsed.newPayments.length;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
@@ -160,10 +185,12 @@ export function ImportModal({
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-semibold text-slate-900">
-              Importar de Excel / Word / CSV
+              Importar planilha (Pacientes + Financeiro)
             </h3>
             <p className="text-xs text-slate-500">
-              Cole as linhas copiadas da planilha ou documento, ou selecione um arquivo .csv/.txt.
+              Envie um arquivo <strong>.xlsx / .xls / .csv</strong> ou cole direto
+              do Excel/Word. O sistema identifica automaticamente as colunas pelo
+              cabeçalho e importa pacientes e pagamentos juntos.
             </p>
           </div>
           <button
@@ -174,42 +201,11 @@ export function ImportModal({
           </button>
         </div>
 
-        <div className="mb-4 inline-flex rounded-2xl border border-slate-200 bg-slate-50 p-1">
-          <button
-            onClick={() => setKind("pacientes")}
-            className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition ${
-              kind === "pacientes"
-                ? "bg-petroleo-600 text-white"
-                : "text-slate-600 hover:bg-white"
-            }`}
-          >
-            Pacientes
-          </button>
-          <button
-            onClick={() => setKind("financeiro")}
-            className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition ${
-              kind === "financeiro"
-                ? "bg-petroleo-600 text-white"
-                : "text-slate-600 hover:bg-white"
-            }`}
-          >
-            Financeiro
-          </button>
-        </div>
-
         <div className="mb-3 rounded-2xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-sky-900">
-          {kind === "pacientes" ? (
-            <span>
-              <strong>Ordem esperada das colunas:</strong> Nome, Telefone, E-mail,
-              CPF, Valor, Cidade, Observações (pode deixar as últimas em branco).
-            </span>
-          ) : (
-            <span>
-              <strong>Ordem esperada das colunas:</strong> Nome do paciente (já
-              cadastrado), Mês (<code>AAAA-MM</code>), Valor, Status (
-              <code>pago</code> ou <code>pendente</code>).
-            </span>
-          )}
+          <strong>Colunas reconhecidas automaticamente:</strong> Nome,
+          Telefone/WhatsApp, E-mail, CPF, Valor, Cidade, Mês (
+          <code>AAAA-MM</code>), Status (<code>pago</code>/<code>pendente</code>) e
+          Observações — em qualquer ordem.
         </div>
 
         <div className="mb-3 flex items-center gap-2">
@@ -235,38 +231,30 @@ export function ImportModal({
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
           placeholder={
-            kind === "pacientes"
-              ? "Maria Silva; (11) 99999-0000; maria@email.com; 123.456.789-00; 200; São Paulo"
-              : "Maria Silva; 2026-12; 800; pago"
+            "Nome; Telefone; E-mail; Valor; Cidade; Mês; Status\nMaria Silva; (11) 99999-0000; maria@email.com; 200; São Paulo; 2026-12; pago"
           }
           className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 font-mono text-xs focus:border-brand-500 focus:bg-white focus:outline-none"
         />
 
-        {count > 0 && (
-          <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+        {totalCount > 0 && (
+          <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 text-xs text-emerald-900">
+            <p className="flex items-center gap-1.5 font-semibold">
               <CheckCircle2 className="h-4 w-4" />
-              {count} registro(s) pronto(s) para importar (nada existente será apagado):
+              Pronto para importar:{" "}
+              <strong>{parsed.newPatients.length}</strong> paciente(s) novo(s) e{" "}
+              <strong>{parsed.newPayments.length}</strong> lançamento(s)
+              financeiro(s).
             </p>
-            <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto text-xs text-slate-700">
-              {kind === "pacientes"
-                ? previewPatients.slice(0, 15).map((p) => (
-                    <li key={p.id}>
-                      • <strong>{p.name}</strong> {p.phone ? `· ${p.phone}` : ""} · R${" "}
-                      {p.fee}
-                    </li>
-                  ))
-                : previewPayments.slice(0, 15).map((pay) => {
-                    const pName =
-                      data.patients.find((p) => p.id === pay.patientId)?.name ||
-                      "Paciente";
-                    return (
-                      <li key={pay.id}>
-                        • <strong>{pName}</strong> · {pay.month} · R$ {pay.amount} ({pay.status})
-                      </li>
-                    );
-                  })}
-            </ul>
+            {parsed.newPatients.length > 0 && (
+              <ul className="mt-2 max-h-28 space-y-1 overflow-y-auto text-slate-700">
+                {parsed.newPatients.slice(0, 12).map((p) => (
+                  <li key={p.id}>
+                    • <strong>{p.name}</strong> {p.city ? `· ${p.city}` : ""} ·
+                    R$ {p.fee}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
@@ -280,11 +268,14 @@ export function ImportModal({
           </button>
           <button
             type="button"
-            disabled={count === 0}
-            onClick={handleConfirm}
+            disabled={totalCount === 0}
+            onClick={() => {
+              onImportBoth(parsed.newPatients, parsed.newPayments);
+              onClose();
+            }}
             className="rounded-xl bg-petroleo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-petroleo-700 disabled:opacity-50"
           >
-            Importar {count > 0 ? `(${count})` : ""}
+            Importar tudo ({totalCount})
           </button>
         </div>
       </div>
