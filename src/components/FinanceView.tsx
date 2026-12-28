@@ -32,6 +32,7 @@ interface FinanceViewProps {
   onToggleSessionPaid: (sessionId: string) => void;
   onToggleReceipt: (paymentId: string) => void;
   onMarkReceitaExported: (paymentIds: string[]) => void;
+  onQuickSavePatientCpf?: (patientId: string, cpf: string) => void;
   onCopyText: (text: string, label: string) => void;
 }
 
@@ -44,6 +45,7 @@ export function FinanceView({
   onToggleSessionPaid,
   onToggleReceipt,
   onMarkReceitaExported,
+  onQuickSavePatientCpf,
   onCopyText,
 }: FinanceViewProps) {
   const [subTab, setSubTab] = useState<"fechamento" | "recibos">("fechamento");
@@ -54,6 +56,10 @@ export function FinanceView({
     () => new Set()
   );
   const [receitaErrors, setReceitaErrors] = useState<string[]>([]);
+  const [editingCpfFor, setEditingCpfFor] = useState<string | null>(null);
+  const [cpfDraft, setCpfDraft] = useState("");
+  const profCpfDigits = (data.settings.cpf || "").replace(/\D/g, "");
+  const isProfCpfValid = profCpfDigits.length === 11;
 
   const patientMap = new Map(data.patients.map((p) => [p.id, p]));
 
@@ -492,14 +498,25 @@ export function FinanceView({
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedForReceita(
-                    new Set(pendingReceipts.map((p) => p.id))
-                  );
+                  const completeIds = pendingReceipts
+                    .filter((p) => {
+                      const pt = patientMap.get(p.patientId);
+                      const ben = (pt?.cpf || "").replace(/\D/g, "");
+                      const payCpf = (pt?.guardianCpf || "").replace(/\D/g, "") || ben;
+                      return (
+                        isProfCpfValid &&
+                        ben.length === 11 &&
+                        payCpf.length === 11 &&
+                        p.amount > 0
+                      );
+                    })
+                    .map((p) => p.id);
+                  setSelectedForReceita(new Set(completeIds));
                   setReceitaErrors([]);
                 }}
                 className="rounded-lg border border-slate-200 px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-50"
               >
-                Selecionar pendentes
+                Selecionar completos
               </button>
               <button
                 type="button"
@@ -548,6 +565,13 @@ export function FinanceView({
             </button>
           </div>
 
+          {!isProfCpfValid && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+              <strong>Atenção:</strong> preencha o <strong>Seu CPF (11 dígitos)</strong> em{" "}
+              <strong>Ajustes</strong> para liberar a exportação em lote do Receita Saúde.
+            </div>
+          )}
+
           {receitaErrors.length > 0 && (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
               <p className="font-semibold">
@@ -577,19 +601,34 @@ export function FinanceView({
                 const payerCpf =
                   patient?.guardianCpf || patient?.cpf || "Não informado";
                 const copyPayload = `Pagador: ${payerName}\nCPF: ${payerCpf}\nValor: ${formatCurrency(pay.amount)}\nData pagamento: ${pay.paidAt ? formatShortDate(pay.paidAt) : "—"}`;
-                const isChecked = selectedForReceita.has(pay.id);
+                const beneficiaryDigits = (patient?.cpf || "").replace(/\D/g, "");
+                const payerDigits =
+                  (patient?.guardianCpf || "").replace(/\D/g, "") ||
+                  beneficiaryDigits;
+                const missingFields: string[] = [];
+                if (!isProfCpfValid) missingFields.push("seu CPF (Ajustes)");
+                if (beneficiaryDigits.length !== 11)
+                  missingFields.push("CPF do paciente");
+                else if (payerDigits.length !== 11)
+                  missingFields.push("CPF do pagador");
+                if (!pay.paidAt) missingFields.push("data do pagamento");
+                const isComplete = missingFields.length === 0;
+                const isChecked = isComplete && selectedForReceita.has(pay.id);
                 return (
                   <div
                     key={pay.id}
                     className={`flex flex-col gap-3 rounded-2xl border p-4 shadow-sm transition sm:flex-row sm:items-center sm:justify-between ${
                       isChecked
                         ? "border-petroleo-500 bg-petroleo-50/40"
-                        : "border-slate-200/80 bg-white"
+                        : !isComplete
+                          ? "border-amber-200 bg-amber-50/30"
+                          : "border-slate-200/80 bg-white"
                     }`}
                   >
-                    <label className="flex cursor-pointer items-start gap-3">
+                    <div className="flex items-start gap-3">
                       <input
                         type="checkbox"
+                        disabled={!isComplete}
                         checked={isChecked}
                         onChange={() =>
                           setSelectedForReceita((prev) => {
@@ -599,7 +638,7 @@ export function FinanceView({
                             return next;
                           })
                         }
-                        className="mt-1 h-4 w-4 rounded border-slate-300 text-petroleo-600"
+                        className="mt-1 h-4 w-4 rounded border-slate-300 text-petroleo-600 disabled:cursor-not-allowed disabled:opacity-40"
                       />
                       <div>
                         <p className="text-sm font-semibold text-slate-900">
@@ -615,8 +654,51 @@ export function FinanceView({
                           Pago em{" "}
                           {pay.paidAt ? formatShortDate(pay.paidAt) : "—"}
                         </p>
+                        {!isComplete && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                              Falta: {missingFields.join(", ")}
+                            </span>
+                            {patient &&
+                              beneficiaryDigits.length !== 11 &&
+                              onQuickSavePatientCpf && (
+                                editingCpfFor === patient.id ? (
+                                  <span className="inline-flex items-center gap-1">
+                                    <input
+                                      value={cpfDraft}
+                                      onChange={(e) => setCpfDraft(e.target.value)}
+                                      placeholder="000.000.000-00"
+                                      className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        onQuickSavePatientCpf(patient.id, cpfDraft);
+                                        setEditingCpfFor(null);
+                                        setCpfDraft("");
+                                      }}
+                                      className="rounded-lg bg-petroleo-600 px-2 py-0.5 text-[11px] font-semibold text-white"
+                                    >
+                                      Salvar
+                                    </button>
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingCpfFor(patient.id);
+                                      setCpfDraft(patient.cpf || "");
+                                    }}
+                                    className="text-[11px] font-semibold text-petroleo-600 underline"
+                                  >
+                                    Inserir CPF agora
+                                  </button>
+                                )
+                              )}
+                          </div>
+                        )}
                       </div>
-                    </label>
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className="mr-1 text-sm font-semibold text-slate-900">
                         {formatCurrency(pay.amount, discreet)}

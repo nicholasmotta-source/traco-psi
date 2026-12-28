@@ -866,6 +866,18 @@ export function ConsultorioApp() {
               onToggleSessionPaid={handleToggleSessionPaid}
               onToggleReceipt={handleToggleReceipt}
               onMarkReceitaExported={handleMarkReceitaExported}
+              onQuickSavePatientCpf={(patientId, cpf) => {
+                updateData(
+                  {
+                    ...data,
+                    patients: data.patients.map((p) =>
+                      p.id === patientId ? { ...p, cpf: cpf.trim() } : p
+                    ),
+                  },
+                  "CPF atualizado!",
+                  true
+                );
+              }}
               onCopyText={handleCopyText}
             />
           )}
