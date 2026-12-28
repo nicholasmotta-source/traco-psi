@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   AppData,
+  CustomDocTemplate,
   Modality,
   Patient,
   RecurringSlot,
@@ -835,6 +836,25 @@ export function ConsultorioApp() {
               data={data}
               discreet={discreet}
               onCopyText={handleCopyText}
+              onSaveCustomDoc={(doc: CustomDocTemplate) =>
+                updateData(
+                  { ...data, customDocs: [...(data.customDocs || []), doc] },
+                  "Modelo de documento salvo!",
+                  true
+                )
+              }
+              onDeleteCustomDoc={(docId: string) =>
+                updateData(
+                  {
+                    ...data,
+                    customDocs: (data.customDocs || []).filter(
+                      (d) => d.id !== docId
+                    ),
+                  },
+                  "Modelo excluído.",
+                  true
+                )
+              }
             />
           )}
         </div>

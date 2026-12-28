@@ -1,21 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Copy, FileText, Printer } from "lucide-react";
-import { AppData } from "@/lib/types";
-import { formatCurrency, maskCpf } from "@/lib/utils";
+import { Copy, FileText, Plus, Printer, Trash2 } from "lucide-react";
+import { AppData, CustomDocTemplate } from "@/lib/types";
+import { formatCurrency, generateId, maskCpf } from "@/lib/utils";
 
-type DocTemplateId =
-  | "declaracao"
-  | "atestado"
-  | "contrato"
-  | "consentimento_online"
-  | "recibo";
+type DocTemplateId = string;
 
 interface DocumentsViewProps {
   data: AppData;
   discreet: boolean;
   onCopyText: (text: string, label: string) => void;
+  onSaveCustomDoc: (doc: CustomDocTemplate) => void;
+  onDeleteCustomDoc: (docId: string) => void;
 }
 
 const TEMPLATES: Array<{ id: DocTemplateId; label: string; desc: string }> = [
@@ -50,8 +47,19 @@ export function DocumentsView({
   data,
   discreet,
   onCopyText,
+  onSaveCustomDoc,
+  onDeleteCustomDoc,
 }: DocumentsViewProps) {
   const [templateId, setTemplateId] = useState<DocTemplateId>("declaracao");
+  const [showNewDoc, setShowNewDoc] = useState(false);
+  const [newDocLabel, setNewDocLabel] = useState("");
+  const [newDocDesc, setNewDocDesc] = useState("");
+  const [newDocBody, setNewDocBody] = useState("");
+  const customDocs = data.customDocs || [];
+  const allTemplates = [
+    ...TEMPLATES.map((t) => ({ ...t, isCustom: false as const })),
+    ...customDocs.map((t) => ({ ...t, isCustom: true as const })),
+  ];
   const [patientId, setPatientId] = useState(
     data.patients.find((p) => p.status === "ativo")?.id ||
       data.patients[0]?.id ||
@@ -101,8 +109,38 @@ export function DocumentsView({
         return `TERMO DE CONSENTIMENTO PARA ATENDIMENTO ONLINE\n\nEu, ${pName} (CPF ${pCpf}), declaro estar ciente e de acordo com a realização dos atendimentos psicológicos na modalidade online (por videochamada), conduzidos por ${prof} (CRP ${crp}).\n\nComprometo-me a buscar um ambiente privado, seguro e com conexão estável durante as sessões, estando ciente das normas de sigilo e ética profissional.${footer}`;
       case "recibo":
         return `RECIBO DE ATENDIMENTO PSICOLÓGICO\n\nRecebi de ${pName} (CPF ${pCpf}) a importância de ${fee}, referente à prestação de serviços psicológicos na data de ${sessionDateFormatted}.\n\nPara maior clareza, firmo o presente recibo.${footer}`;
+      default: {
+        const custom = customDocs.find((d) => d.id === templateId);
+        if (!custom) return "";
+        return custom.body
+          .replaceAll("{paciente}", pName)
+          .replaceAll("{cpf}", pCpf)
+          .replaceAll("{valor}", fee)
+          .replaceAll("{data}", sessionDateFormatted)
+          .replaceAll("{horario}", sessionTime)
+          .replaceAll("{profissional}", prof)
+          .replaceAll("{crp}", crp)
+          .replaceAll("{cidade}", city);
+      }
     }
-  }, [templateId, patient, data.settings, sessionDateFormatted, sessionTime, todayFormatted]);
+  }, [templateId, patient, data.settings, sessionDateFormatted, sessionTime, todayFormatted, customDocs]);
+
+  const handleCreateDoc = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDocLabel.trim() || !newDocBody.trim()) return;
+    const created: CustomDocTemplate = {
+      id: generateId("doc"),
+      label: newDocLabel.trim(),
+      desc: newDocDesc.trim() || "Modelo personalizado",
+      body: newDocBody.trim(),
+    };
+    onSaveCustomDoc(created);
+    setTemplateId(created.id);
+    setNewDocLabel("");
+    setNewDocDesc("");
+    setNewDocBody("");
+    setShowNewDoc(false);
+  };
 
   useEffect(() => {
     setDraft(generated);
@@ -123,44 +161,74 @@ export function DocumentsView({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-display text-3xl font-semibold tracking-tight text-slate-900">
-          Documentos
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Modelos prontos preenchidos automaticamente com os dados do paciente e do seu CRP.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="font-display text-3xl font-semibold tracking-tight text-slate-900">
+            Documentos
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Modelos prontos e personalizados preenchidos automaticamente com os dados do paciente e do seu CRP.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowNewDoc(true)}
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-petroleo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-petroleo-700"
+        >
+          <Plus className="h-4 w-4" />
+          Novo documento
+        </button>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Seleção de modelo */}
         <div className="space-y-2">
-          {TEMPLATES.map((t) => {
+          {allTemplates.map((t) => {
             const active = templateId === t.id;
             return (
-              <button
+              <div
                 key={t.id}
-                onClick={() => setTemplateId(t.id)}
-                className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
+                className={`flex items-start gap-2 rounded-2xl border p-3.5 transition ${
                   active
                     ? "border-petroleo-600 bg-petroleo-50 shadow-sm"
                     : "border-slate-200/80 bg-white hover:border-petroleo-200"
                 }`}
               >
-                <span
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                    active
-                      ? "bg-petroleo-600 text-white"
-                      : "bg-slate-100 text-slate-600"
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => setTemplateId(t.id)}
+                  className="flex min-w-0 flex-1 items-start gap-3 text-left"
                 >
-                  <FileText className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">{t.label}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">{t.desc}</p>
-                </div>
-              </button>
+                  <span
+                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                      active
+                        ? "bg-petroleo-600 text-white"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    <FileText className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {t.label}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">{t.desc}</p>
+                  </div>
+                </button>
+                {t.isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteCustomDoc(t.id);
+                      if (templateId === t.id) setTemplateId("declaracao");
+                    }}
+                    title="Excluir documento personalizado"
+                    className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>
@@ -247,6 +315,77 @@ export function DocumentsView({
           </div>
         </div>
       </div>
+
+      {showNewDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <form
+            onSubmit={handleCreateDoc}
+            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <h3 className="text-lg font-semibold text-slate-900">
+              Novo modelo de documento
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Variáveis automáticas: {`{paciente}`}, {`{cpf}`}, {`{valor}`},{" "}
+              {`{data}`}, {`{horario}`}, {`{profissional}`}, {`{crp}`},{" "}
+              {`{cidade}`}.
+            </p>
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Título *
+                </label>
+                <input
+                  required
+                  value={newDocLabel}
+                  onChange={(e) => setNewDocLabel(e.target.value)}
+                  placeholder="Ex.: Encaminhamento médico"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Descrição curta
+                </label>
+                <input
+                  value={newDocDesc}
+                  onChange={(e) => setNewDocDesc(e.target.value)}
+                  placeholder="Ex.: Modelo para encaminhar ao psiquiatra"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Texto do modelo *
+                </label>
+                <textarea
+                  required
+                  rows={6}
+                  value={newDocBody}
+                  onChange={(e) => setNewDocBody(e.target.value)}
+                  placeholder="Encaminho {paciente} (CPF {cpf})..."
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowNewDoc(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-petroleo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-petroleo-700"
+              >
+                Salvar modelo
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

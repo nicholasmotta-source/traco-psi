@@ -93,6 +93,13 @@ export interface PaymentRecord {
   description?: string;
 }
 
+export interface CustomDocTemplate {
+  id: string;
+  label: string;
+  desc: string;
+  body: string;
+}
+
 export interface AppData {
   version: number;
   settings: Settings;
@@ -100,4 +107,5 @@ export interface AppData {
   recurringSlots: RecurringSlot[];
   sessions: Session[];
   payments: PaymentRecord[];
+  customDocs?: CustomDocTemplate[];
 }
