@@ -96,9 +96,61 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Sessão inválida." }, { status: 401 });
     }
 
-    const body = (await req.json()) as { data?: unknown };
+    const body = (await req.json()) as {
+      data?: unknown;
+      allowEmptyOverwrite?: boolean;
+    };
     if (!body || typeof body !== "object" || body.data === undefined) {
       return NextResponse.json({ error: "Payload inválido." }, { status: 400 });
+    }
+
+    // Trava anti-sobrescrita vazia: impede apagar pacientes/sessões por acidente
+    if (!body.allowEmptyOverwrite) {
+      const incoming = body.data as {
+        patients?: unknown[];
+        sessions?: unknown[];
+      };
+      const incomingPatients = Array.isArray(incoming?.patients)
+        ? incoming.patients.length
+        : 0;
+      const incomingSessions = Array.isArray(incoming?.sessions)
+        ? incoming.sessions.length
+        : 0;
+
+      if (incomingPatients === 0 && incomingSessions === 0) {
+        const { data: existingRow } = await supabase
+          .from("psico_workspaces")
+          .select("data")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (existingRow?.data && Object.keys(existingRow.data).length > 0) {
+          const existing = isEncryptedEnvelope(existingRow.data)
+            ? decryptJson<{ patients?: unknown[]; sessions?: unknown[] }>(
+                existingRow.data
+              )
+            : (existingRow.data as {
+                patients?: unknown[];
+                sessions?: unknown[];
+              });
+          const existingPatients = Array.isArray(existing?.patients)
+            ? existing.patients.length
+            : 0;
+          const existingSessions = Array.isArray(existing?.sessions)
+            ? existing.sessions.length
+            : 0;
+
+          if (existingPatients > 0 || existingSessions > 0) {
+            return NextResponse.json(
+              {
+                error:
+                  "Bloqueado por segurança: tentativa de sobrescrever dados existentes com um workspace vazio.",
+              },
+              { status: 409 }
+            );
+          }
+        }
+      }
     }
 
     const encrypted = encryptJson(body.data);
