@@ -51,6 +51,8 @@ export function SettingsModal({
   const [form, setForm] = useState<Settings>(data.settings);
   const [partnerEmail, setPartnerEmail] = useState("");
   const [shares, setShares] = useState<RoomShare[]>([]);
+  const [sharesLoading, setSharesLoading] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
   const [fbCategory, setFbCategory] = useState<
     "melhoria" | "suporte" | "bug" | "outro"
@@ -96,11 +98,15 @@ export function SettingsModal({
 
   const loadShares = async () => {
     if (!userId) return;
+    setSharesLoading(true);
+    setShareError(null);
     try {
       const list = await listRoomShares();
       setShares(list);
     } catch {
-      // ignora erro transitório
+      setShareError("Não foi possível carregar os e-mails pareados.");
+    } finally {
+      setSharesLoading(false);
     }
   };
 
@@ -508,9 +514,27 @@ export function SettingsModal({
                 </button>
               </div>
 
-              {shares.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  {shares.map((s) => {
+              <div className="space-y-2 pt-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  E-mails pareados e convites ({shares.length})
+                </p>
+
+                {shareError && (
+                  <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    {shareError}
+                  </p>
+                )}
+
+                {sharesLoading ? (
+                  <p className="text-xs text-slate-500">
+                    Carregando pareamentos...
+                  </p>
+                ) : shares.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-200 bg-white/70 px-3 py-2.5 text-xs text-slate-500">
+                    Nenhum e-mail pareado ainda.
+                  </p>
+                ) : (
+                  shares.map((s) => {
                     const isIncoming =
                       s.requester_id !== userId && s.status === "pendente";
                     const otherEmail =
@@ -520,22 +544,22 @@ export function SettingsModal({
                     return (
                       <div
                         key={s.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs"
                       >
-                        <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium text-slate-800">
                             {otherEmail}
-                          </span>{" "}
+                          </span>
                           <span
-                            className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                               s.status === "aceito"
-                                ? "bg-brand-100 text-brand-700"
+                                ? "bg-emerald-100 text-emerald-700"
                                 : s.status === "pendente"
                                   ? "bg-amber-100 text-amber-800"
                                   : "bg-slate-100 text-slate-500"
                             }`}
                           >
-                            {s.status}
+                            {s.status === "aceito" ? "Pareado" : s.status}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -567,16 +591,20 @@ export function SettingsModal({
                             type="button"
                             disabled={shareBusy}
                             onClick={() => handleRemoveShare(s.id)}
-                            className="text-rose-600 hover:underline"
+                            className="rounded-lg border border-rose-200 px-2.5 py-1 font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
                           >
-                            Remover
+                            {s.status === "aceito"
+                              ? "Cancelar pareamento"
+                              : s.status === "pendente" && !isIncoming
+                                ? "Cancelar convite"
+                                : "Remover"}
                           </button>
                         </div>
                       </div>
                     );
-                  })}
-                </div>
-              )}
+                  })
+                )}
+              </div>
             </>
           )}
         </div>

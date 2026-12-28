@@ -25,47 +25,59 @@ export function getSupabaseClient(): SupabaseClient | null {
   return cachedClient;
 }
 
-/** Busca os dados salvos da usuária autenticada na tabela `psico_workspaces`. */
+/** Busca os dados salvos da usuária autenticada via API protegida (AES-256-GCM). */
 export async function loadCloudWorkspace(
-  userId: string
+  _userId: string
 ): Promise<AppData | null> {
   const client = getSupabaseClient();
   if (!client) return null;
 
-  const { data, error } = await client
-    .from("psico_workspaces")
-    .select("data")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const { data: sessionData } = await client.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) return null;
 
-  if (error) {
-    throw error;
+  const res = await fetch("/api/workspace", {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    throw new Error("Não foi possível carregar os dados da nuvem.");
   }
 
-  if (!data?.data || Object.keys(data.data).length === 0) {
+  const json = (await res.json()) as { data?: AppData | null };
+  if (!json.data || Object.keys(json.data).length === 0) {
     return null;
   }
 
-  return data.data as AppData;
+  return json.data;
 }
 
-/** Salva (upsert) o snapshot completo da usuária autenticada em `psico_workspaces`. */
+/** Salva (upsert) o snapshot completo criptografado em `psico_workspaces`. */
 export async function saveCloudWorkspace(
-  userId: string,
+  _userId: string,
   appData: AppData
 ): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
 
-  const { error } = await client.from("psico_workspaces").upsert(
-    {
-      user_id: userId,
-      data: appData,
-    },
-    { onConflict: "user_id" }
-  );
+  const { data: sessionData } = await client.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) return;
 
-  if (error) {
-    throw error;
+  const res = await fetch("/api/workspace", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ data: appData }),
+  });
+
+  if (!res.ok) {
+    throw new Error("Não foi possível salvar os dados na nuvem.");
   }
 }
