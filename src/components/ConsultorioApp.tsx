@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Eye,
   EyeOff,
+  FileText,
   Home,
   LogOut,
   SlidersHorizontal,
@@ -41,10 +42,11 @@ import { TodayView } from "./TodayView";
 import { ScheduleView } from "./ScheduleView";
 import { PatientsView } from "./PatientsView";
 import { FinanceView } from "./FinanceView";
+import { DocumentsView } from "./DocumentsView";
 import { SettingsModal } from "./SettingsModal";
 import { SessionRecordModal } from "./SessionRecordModal";
 
-type TabId = "hoje" | "agenda" | "pacientes" | "financeiro";
+type TabId = "hoje" | "agenda" | "pacientes" | "financeiro" | "documentos";
 
 const RESET_MARKER_KEY = "traco_psi_reset_v2";
 
@@ -569,6 +571,12 @@ export function ConsultorioApp() {
       activeClass: "bg-terracota-500 text-white shadow-sm",
       badge: pendingReceiptsCount || undefined,
     },
+    {
+      id: "documentos",
+      label: "Docs",
+      icon: <FileText className="h-4 w-4" />,
+      activeClass: "bg-petroleo-700 text-white shadow-sm",
+    },
   ];
 
   if (isSupabaseConfigured && !hydrated) {
@@ -818,6 +826,14 @@ export function ConsultorioApp() {
               onMarkBillingSent={handleMarkBillingSent}
               onToggleSessionPaid={handleToggleSessionPaid}
               onToggleReceipt={handleToggleReceipt}
+              onCopyText={handleCopyText}
+            />
+          )}
+
+          {activeTab === "documentos" && (
+            <DocumentsView
+              data={data}
+              discreet={discreet}
               onCopyText={handleCopyText}
             />
           )}
