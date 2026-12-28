@@ -202,8 +202,18 @@ export function ConsultorioApp() {
     if (client) {
       await client.auth.signOut();
     }
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem("consultorio_psico_data_v1");
+      }
+    } catch {
+      // ignora erro
+    }
     setUserId(null);
     setUserEmail(null);
+    setData(createEmptyData());
+    setSelectedPatientId(null);
+    setActiveTab("hoje");
     setCloudStatus("idle");
   };
 
@@ -619,13 +629,13 @@ export function ConsultorioApp() {
           const { data: sessionData } = await client.auth.getSession();
           const user = sessionData.session?.user;
           if (!user) return;
-          setUserId(user.id);
-          setUserEmail(user.email || null);
           const cloud = await loadCloudWorkspace(user.id);
           const initial = cloud ?? createEmptyData(user.email);
           setData(initial);
           setNewSessionPatientId(initial.patients[0]?.id || "");
           if (!cloud) await saveCloudWorkspace(user.id, initial);
+          setUserEmail(user.email || null);
+          setUserId(user.id);
           setCloudStatus("saved");
           showToast("Senha atualizada com sucesso!");
         }}
@@ -635,13 +645,13 @@ export function ConsultorioApp() {
           const { data: sessionData } = await client.auth.getSession();
           const user = sessionData.session?.user;
           if (!user) return;
-          setUserId(user.id);
-          setUserEmail(user.email || null);
           const cloud = await loadCloudWorkspace(user.id);
           const initial = cloud ?? createEmptyData(user.email);
           setData(initial);
           setNewSessionPatientId(initial.patients[0]?.id || "");
           if (!cloud) await saveCloudWorkspace(user.id, initial);
+          setUserEmail(user.email || null);
+          setUserId(user.id);
           setCloudStatus("saved");
         }}
         onContinueLocal={() => {
