@@ -914,6 +914,7 @@ export function ConsultorioApp() {
               onSavePatient={handleSavePatient}
               onDeletePatient={handleDeletePatient}
               onOpenRecordSession={setRecordingSession}
+              onSaveSlot={handleAddSlot}
             />
           )}
 

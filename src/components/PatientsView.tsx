@@ -16,12 +16,16 @@ import {
 } from "lucide-react";
 import {
   AppData,
+  Frequency,
+  Modality,
   Patient,
   PatientStatus,
   PaymentType,
+  RecurringSlot,
   Session,
 } from "@/lib/types";
 import {
+  DAY_NAMES,
   formatCurrency,
   formatName,
   formatShortDate,
@@ -40,6 +44,7 @@ interface PatientsViewProps {
   onSavePatient: (patient: Patient) => void;
   onDeletePatient: (id: string) => void;
   onOpenRecordSession: (session: Session) => void;
+  onSaveSlot?: (slot: RecurringSlot) => void;
 }
 
 export function PatientsView({
@@ -50,6 +55,7 @@ export function PatientsView({
   onSavePatient,
   onDeletePatient,
   onOpenRecordSession,
+  onSaveSlot,
 }: PatientsViewProps) {
   const [filter, setFilter] = useState<PatientStatus | "todos">("ativo");
   const [search, setSearch] = useState("");
@@ -70,6 +76,11 @@ export function PatientsView({
   const [formHowFound, setFormHowFound] = useState("");
   const [formGuardian, setFormGuardian] = useState("");
   const [formGuardianCpf, setFormGuardianCpf] = useState("");
+  const [formSlotEnabled, setFormSlotEnabled] = useState(false);
+  const [formSlotDay, setFormSlotDay] = useState(3);
+  const [formSlotTime, setFormSlotTime] = useState("15:00");
+  const [formSlotModality, setFormSlotModality] = useState<Modality>("online");
+  const [formSlotFreq, setFormSlotFreq] = useState<Frequency>("semanal");
   const [formFee, setFormFee] = useState(String(data.settings.defaultFee));
   const [formPaymentType, setFormPaymentType] =
     useState<PaymentType>("particular");
@@ -112,6 +123,11 @@ export function PatientsView({
     setFormHowFound("");
     setFormGuardian("");
     setFormGuardianCpf("");
+    setFormSlotEnabled(false);
+    setFormSlotDay(3);
+    setFormSlotTime("15:00");
+    setFormSlotModality("online");
+    setFormSlotFreq("semanal");
     setFormFee(String(data.settings.defaultFee));
     setFormPaymentType("particular");
     setFormNotes("");
@@ -189,6 +205,17 @@ export function PatientsView({
       notes: formNotes.trim(),
     };
     onSavePatient(created);
+    if (formSlotEnabled && onSaveSlot) {
+      onSaveSlot({
+        id: generateId("slot"),
+        patientId: created.id,
+        dayOfWeek: formSlotDay,
+        time: formSlotTime,
+        modality: formSlotModality,
+        frequency: formSlotFreq,
+        startDate: toISODate(new Date()),
+      });
+    }
     onSelectPatient(created.id);
     setShowNewModal(false);
     setFormName("");
@@ -204,6 +231,11 @@ export function PatientsView({
     setFormHowFound("");
     setFormGuardian("");
     setFormGuardianCpf("");
+    setFormSlotEnabled(false);
+    setFormSlotDay(3);
+    setFormSlotTime("15:00");
+    setFormSlotModality("online");
+    setFormSlotFreq("semanal");
     setFormNotes("");
   };
 
@@ -831,6 +863,61 @@ export function PatientsView({
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 />
               </div>
+
+              {!editingPatientId && onSaveSlot && (
+                <div className="rounded-2xl border border-salvia-200 bg-salvia-50/70 p-3 sm:col-span-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-petroleo-700">
+                    <input
+                      type="checkbox"
+                      checked={formSlotEnabled}
+                      onChange={(e) => setFormSlotEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-petroleo-600"
+                    />
+                    Já deixar horário fixo recorrente na Agenda
+                  </label>
+                  {formSlotEnabled && (
+                    <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <select
+                        value={formSlotDay}
+                        onChange={(e) => setFormSlotDay(Number(e.target.value))}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                      >
+                        {[1, 2, 3, 4, 5, 6].map((d) => (
+                          <option key={d} value={d}>
+                            {DAY_NAMES[d]}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="time"
+                        value={formSlotTime}
+                        onChange={(e) => setFormSlotTime(e.target.value)}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                      />
+                      <select
+                        value={formSlotFreq}
+                        onChange={(e) =>
+                          setFormSlotFreq(e.target.value as Frequency)
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                      >
+                        <option value="semanal">Semanal</option>
+                        <option value="quinzenal">Quinzenal</option>
+                      </select>
+                      <select
+                        value={formSlotModality}
+                        onChange={(e) =>
+                          setFormSlotModality(e.target.value as Modality)
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                      >
+                        <option value="online">Online</option>
+                        <option value="presencial">Presencial</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
