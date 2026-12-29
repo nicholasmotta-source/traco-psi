@@ -1,4 +1,5 @@
 import { Patient, PaymentRecord, Settings } from "./types";
+import { isValidCpf } from "./utils";
 
 function onlyDigits(raw?: string): string {
   return (raw || "").replace(/\D/g, "");
@@ -32,9 +33,9 @@ export function buildReceitaSaudeCsv(
 ): ReceitaSaudeResult {
   const errors: string[] = [];
   const profCpf = onlyDigits(settings.cpf);
-  if (profCpf.length !== 11) {
+  if (!isValidCpf(profCpf)) {
     errors.push(
-      "Preencha o seu CPF (11 dígitos) em Ajustes antes de exportar para o Receita Saúde."
+      "Preencha um CPF válido (com dígitos verificadores corretos) em Ajustes antes de exportar para o Receita Saúde."
     );
   }
 
@@ -62,11 +63,11 @@ export function buildReceitaSaudeCsv(
     const beneficiaryCpf = onlyDigits(patient?.cpf);
     const payerCpf = onlyDigits(patient?.guardianCpf) || beneficiaryCpf;
 
-    if (beneficiaryCpf.length !== 11) {
+    if (!isValidCpf(beneficiaryCpf)) {
       errors.push(`CPF do paciente inválido ou ausente: ${pName}.`);
       continue;
     }
-    if (payerCpf.length !== 11) {
+    if (!isValidCpf(payerCpf)) {
       errors.push(`CPF do pagador/responsável inválido: ${pName}.`);
       continue;
     }

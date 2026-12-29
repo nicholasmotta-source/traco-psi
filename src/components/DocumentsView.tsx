@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Copy, FileText, Plus, Printer, Trash2 } from "lucide-react";
 import { AppData, CustomDocTemplate } from "@/lib/types";
-import { formatCurrency, generateId, maskCpf } from "@/lib/utils";
+import { formatCpfFull, formatCurrency, generateId, toISODate } from "@/lib/utils";
 
 type DocTemplateId = string;
 
@@ -65,9 +65,7 @@ export function DocumentsView({
       data.patients[0]?.id ||
       ""
   );
-  const [sessionDate, setSessionDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  );
+  const [sessionDate, setSessionDate] = useState(() => toISODate(new Date()));
   const [sessionTime, setSessionTime] = useState("10:00");
   const [draft, setDraft] = useState("");
 
@@ -90,7 +88,7 @@ export function DocumentsView({
 
   const generated = useMemo(() => {
     const pName = patient?.name || "[Nome do(a) paciente]";
-    const pCpf = patient?.cpf ? maskCpf(patient.cpf) : "[CPF]";
+    const pCpf = patient?.cpf ? formatCpfFull(patient.cpf) : "[CPF]";
     const fee = formatCurrency(patient?.fee || data.settings.defaultFee);
     const prof = data.settings.practitionerName || "[Seu nome]";
     const crp = data.settings.crp || "[CRP]";

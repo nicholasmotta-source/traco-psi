@@ -43,15 +43,38 @@ export function formatCurrency(value: number, discreet = false): string {
 
 export function formatName(name: string, discreet = false): string {
   if (!discreet) return name;
-  const parts = name.trim().split(/\s+/);
+  const cleaned = name.replace(/\([^)]*\)/g, " ").trim();
+  const parts = cleaned.split(/\s+/).filter((p) => /[A-Za-zÀ-ÿ0-9]/.test(p));
   return parts.map((p) => `${p[0]?.toUpperCase() || ""}.`).join(" ");
 }
 
 export function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const cleaned = name.replace(/\([^)]*\)/g, " ").trim();
+  const parts = cleaned.split(/\s+/).filter((p) => /[A-Za-zÀ-ÿ0-9]/.test(p));
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function isValidCpf(cpf: string): boolean {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += Number(d[i]) * (10 - i);
+  let rev = (sum * 10) % 11;
+  if (rev === 10) rev = 0;
+  if (rev !== Number(d[9])) return false;
+  sum = 0;
+  for (let i = 0; i < 10; i++) sum += Number(d[i]) * (11 - i);
+  rev = (sum * 10) % 11;
+  if (rev === 10) rev = 0;
+  return rev === Number(d[10]);
+}
+
+export function formatCpfFull(cpf: string): string {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11) return cpf || "[CPF]";
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`;
 }
 
 export function maskCpf(cpf: string): string {

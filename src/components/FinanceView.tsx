@@ -19,6 +19,7 @@ import {
   formatName,
   formatShortDate,
   getMonthKey,
+  isValidCpf,
   maskCpf,
   toISODate,
 } from "@/lib/utils";
@@ -59,7 +60,7 @@ export function FinanceView({
   const [editingCpfFor, setEditingCpfFor] = useState<string | null>(null);
   const [cpfDraft, setCpfDraft] = useState("");
   const profCpfDigits = (data.settings.cpf || "").replace(/\D/g, "");
-  const isProfCpfValid = profCpfDigits.length === 11;
+  const isProfCpfValid = isValidCpf(profCpfDigits);
 
   const patientMap = new Map(data.patients.map((p) => [p.id, p]));
 
@@ -99,7 +100,12 @@ export function FinanceView({
   const monthTotal = groupedByPatient.reduce((acc, g) => acc + g.total, 0);
   const monthReceivable = groupedByPatient
     .filter((g) => !g.paid && g.patient.paymentType !== "convenio")
-    .reduce((acc, g) => acc + g.total, 0);
+    .reduce((acc, g) => {
+      const unpaidSessions = g.sessions
+        .filter((s) => !s.paid)
+        .reduce((sAcc, s) => sAcc + s.priceSnapshot, 0);
+      return acc + unpaidSessions;
+    }, 0);
 
   // Dados para o gráfico dos últimos 6 meses
   const chartMonths = Array.from({ length: 6 }, (_, i) => {
@@ -505,8 +511,8 @@ export function FinanceView({
                       const payCpf = (pt?.guardianCpf || "").replace(/\D/g, "") || ben;
                       return (
                         isProfCpfValid &&
-                        ben.length === 11 &&
-                        payCpf.length === 11 &&
+                        isValidCpf(ben) &&
+                        isValidCpf(payCpf) &&
                         p.amount > 0
                       );
                     })
@@ -606,11 +612,11 @@ export function FinanceView({
                   (patient?.guardianCpf || "").replace(/\D/g, "") ||
                   beneficiaryDigits;
                 const missingFields: string[] = [];
-                if (!isProfCpfValid) missingFields.push("seu CPF (Ajustes)");
-                if (beneficiaryDigits.length !== 11)
-                  missingFields.push("CPF do paciente");
-                else if (payerDigits.length !== 11)
-                  missingFields.push("CPF do pagador");
+                if (!isProfCpfValid) missingFields.push("seu CPF válido (Ajustes)");
+                if (!isValidCpf(beneficiaryDigits))
+                  missingFields.push("CPF válido do paciente");
+                else if (!isValidCpf(payerDigits))
+                  missingFields.push("CPF válido do pagador");
                 if (!pay.paidAt) missingFields.push("data do pagamento");
                 const isComplete = missingFields.length === 0;
                 const isChecked = isComplete && selectedForReceita.has(pay.id);
@@ -660,7 +666,7 @@ export function FinanceView({
                               Falta: {missingFields.join(", ")}
                             </span>
                             {patient &&
-                              beneficiaryDigits.length !== 11 &&
+                              !isValidCpf(beneficiaryDigits) &&
                               onQuickSavePatientCpf && (
                                 editingCpfFor === patient.id ? (
                                   <span className="inline-flex items-center gap-1">
@@ -680,6 +686,16 @@ export function FinanceView({
                                       className="rounded-lg bg-petroleo-600 px-2 py-0.5 text-[11px] font-semibold text-white"
                                     >
                                       Salvar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingCpfFor(null);
+                                        setCpfDraft("");
+                                      }}
+                                      className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600"
+                                    >
+                                      Cancelar
                                     </button>
                                   </span>
                                 ) : (

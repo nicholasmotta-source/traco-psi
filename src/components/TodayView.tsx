@@ -149,8 +149,8 @@ export function TodayView({
             {todaySessions.length === 0
               ? "Nenhuma sessão agendada para hoje."
               : nextSession
-                ? `${todaySessions.length} sessões hoje (${completedToday} realizadas). Próxima às ${nextSession.time} com ${formatName(patientMap.get(nextSession.patientId)?.name || "Paciente", discreet)}.`
-                : `Todas as ${todaySessions.length} sessões de hoje já foram atualizadas.`}
+                ? `${pluralize(todaySessions.length, "sessão hoje", "sessões hoje")} (${completedToday} ${completedToday === 1 ? "realizada" : "realizadas"}). Próxima às ${nextSession.time} com ${formatName(patientMap.get(nextSession.patientId)?.name || "Paciente", discreet)}.`
+                : `Todas as ${pluralize(todaySessions.length, "sessão de hoje já foi atualizada", "sessões de hoje já foram atualizadas")}.`}
           </p>
 
           {todaySessions.length > 0 && (
@@ -512,7 +512,12 @@ export function TodayView({
                           {formatName(patient?.name || "Paciente", discreet)}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {pay.description || `Ref. ${pay.month}`}
+                          {pay.description
+                            ? pay.description.replace(
+                                /Importado recebido/i,
+                                "Pendente"
+                              )
+                            : `Ref. ${pay.month}`}
                           {pay.paidAt ? ` · ${formatShortDate(pay.paidAt)}` : ""}
                         </p>
                       </div>

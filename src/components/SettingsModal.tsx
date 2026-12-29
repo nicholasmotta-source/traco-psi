@@ -229,7 +229,7 @@ export function SettingsModal({
               Ajustes e Backup
             </h3>
             <p className="text-xs text-slate-500">
-              Os dados ficam salvos localmente neste navegador.
+              Seus dados ficam sincronizados na nuvem com criptografia AES-256-GCM.
             </p>
           </div>
           <button
@@ -274,6 +274,18 @@ export function SettingsModal({
                 value={form.cpf || ""}
                 onChange={(e) => setForm({ ...form, cpf: e.target.value })}
                 placeholder="000.000.000-00"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Cidade (para documentos)
+              </label>
+              <input
+                value={form.city || ""}
+                onChange={(e) => setForm({ ...form, city: e.target.value })}
+                placeholder="Ex.: Porto Alegre / RS"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
               />
             </div>

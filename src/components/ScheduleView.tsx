@@ -729,8 +729,13 @@ export function ScheduleView({
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 >
                   {data.patients.map((p) => (
-                    <option key={p.id} value={p.id}>
+                    <option
+                      key={p.id}
+                      value={p.id}
+                      disabled={p.status !== "ativo"}
+                    >
                       {p.name}
+                      {p.status !== "ativo" ? ` (${p.status})` : ""}
                     </option>
                   ))}
                 </select>
