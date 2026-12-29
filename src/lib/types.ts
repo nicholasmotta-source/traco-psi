@@ -51,6 +51,7 @@ export interface Patient {
   guardianCpf?: string;
   fee: number;
   paymentType: PaymentType;
+  billingMode?: "mensal" | "sessao"; // Fechamento mensal ou avulso por sessão
   status: PatientStatus;
   startDate: string;
   notes: string; // Anotações gerais (sem fluxo pesado de prontuário)

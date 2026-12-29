@@ -392,6 +392,11 @@ export function FinanceView({
                       <p className="text-sm font-semibold text-slate-900">
                         {formatName(item.patient.name, discreet)}
                       </p>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                        {item.patient.billingMode === "sessao"
+                          ? "Por sessão"
+                          : "Mensal"}
+                      </span>
                       {item.patient.paymentType === "convenio" ? (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                           Convênio

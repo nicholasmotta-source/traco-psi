@@ -84,6 +84,9 @@ export function PatientsView({
   const [formFee, setFormFee] = useState(String(data.settings.defaultFee));
   const [formPaymentType, setFormPaymentType] =
     useState<PaymentType>("particular");
+  const [formBillingMode, setFormBillingMode] = useState<"mensal" | "sessao">(
+    "mensal"
+  );
   const [formNotes, setFormNotes] = useState("");
 
   const filtered = data.patients.filter((p) => {
@@ -130,6 +133,7 @@ export function PatientsView({
     setFormSlotFreq("semanal");
     setFormFee(String(data.settings.defaultFee));
     setFormPaymentType("particular");
+    setFormBillingMode("mensal");
     setFormNotes("");
     setShowNewModal(true);
   };
@@ -151,6 +155,7 @@ export function PatientsView({
     setFormGuardianCpf(patient.guardianCpf || "");
     setFormFee(String(patient.fee));
     setFormPaymentType(patient.paymentType);
+    setFormBillingMode(patient.billingMode || "mensal");
     setFormNotes(patient.notes || "");
     setShowNewModal(true);
   };
@@ -178,6 +183,7 @@ export function PatientsView({
         guardianCpf: formGuardianCpf.trim() || undefined,
         fee: Number(formFee) || data.settings.defaultFee,
         paymentType: formPaymentType,
+        billingMode: formBillingMode,
         notes: formNotes.trim(),
       });
       setShowNewModal(false);
@@ -200,6 +206,7 @@ export function PatientsView({
       guardianName: formGuardian.trim() || undefined,
       fee: Number(formFee) || data.settings.defaultFee,
       paymentType: formPaymentType,
+      billingMode: formBillingMode,
       status: "ativo",
       startDate: toISODate(new Date()),
       notes: formNotes.trim(),
@@ -849,6 +856,22 @@ export function PatientsView({
                 >
                   <option value="particular">Particular</option>
                   <option value="convenio">Convênio</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Forma de cobrança
+                </label>
+                <select
+                  value={formBillingMode}
+                  onChange={(e) =>
+                    setFormBillingMode(e.target.value as "mensal" | "sessao")
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                >
+                  <option value="mensal">Mensal / pacote</option>
+                  <option value="sessao">Por sessão (avulso)</option>
                 </select>
               </div>
 
