@@ -485,6 +485,75 @@ export function FinanceView({
               ))
             )}
           </div>
+
+          {(() => {
+            const pendingImported = data.payments.filter(
+              (p) => p.status === "pendente"
+            );
+            if (pendingImported.length === 0) return null;
+            return (
+              <div className="space-y-3 rounded-3xl border border-amber-200/80 bg-amber-50/40 p-4 sm:p-5">
+                <div>
+                  <h3 className="text-sm font-semibold text-amber-900">
+                    Cobranças em aberto ({pendingImported.length})
+                  </h3>
+                  <p className="text-xs text-amber-800/80">
+                    Pendências registradas ou importadas (incluindo meses anteriores e sem sessão vinculada).
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {pendingImported.map((pay) => {
+                    const patient = patientMap.get(pay.patientId);
+                    const pName = patient?.name || "Paciente";
+                    const msg = `Oi, ${pName.split(" ")[0]}! Passando para lembrar do pagamento em aberto (${pay.description || pay.month}) no valor de ${formatCurrency(pay.amount)}. Chave Pix: ${data.settings.pixKey || "—"}.`;
+                    return (
+                      <div
+                        key={pay.id}
+                        className="flex flex-col gap-2 rounded-2xl border border-amber-200/70 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900">
+                            {formatName(pName, discreet)}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {pay.description
+                              ? pay.description.replace(/Importado recebido/i, "Pendente")
+                              : `Ref. ${pay.month}`}
+                            {pay.billingSentAt
+                              ? ` · Cobrança enviada (${formatShortDate(pay.billingSentAt)})`
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="mr-1 text-sm font-semibold text-amber-800">
+                            {formatCurrency(pay.amount, discreet)}
+                          </span>
+                          <button
+                            onClick={() => {
+                              onCopyText(msg, "Mensagem de cobrança copiada!");
+                              onMarkBillingSent(pay.patientId, pay.month, pay.amount);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                            Cobrar
+                          </button>
+                          <button
+                            onClick={() =>
+                              onMarkPaid(pay.patientId, pay.month, pay.amount)
+                            }
+                            className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700"
+                          >
+                            Recebi
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </>
       ) : (
         <div className="space-y-4">
