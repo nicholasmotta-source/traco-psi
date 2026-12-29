@@ -517,10 +517,23 @@ export function ConsultorioApp() {
     if (selectedPatientId === id) setSelectedPatientId(null);
   };
 
-  const handleMarkPaid = (patientId: string, month: string, amount: number) => {
-    const existing = data.payments.find(
-      (p) => p.patientId === patientId && p.month === month
-    );
+  const handleMarkPaid = (
+    patientId: string,
+    month: string,
+    amount: number,
+    paymentId?: string
+  ) => {
+    const existing = paymentId
+      ? data.payments.find((p) => p.id === paymentId)
+      : data.payments.find(
+          (p) =>
+            p.patientId === patientId &&
+            p.month === month &&
+            p.status === "pendente"
+        ) ||
+        data.payments.find(
+          (p) => p.patientId === patientId && p.month === month
+        );
     const todayISO = toISODate(new Date());
     const payments = existing
       ? data.payments.map((p) =>

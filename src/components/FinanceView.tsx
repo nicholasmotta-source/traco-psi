@@ -27,7 +27,12 @@ import {
 interface FinanceViewProps {
   data: AppData;
   discreet: boolean;
-  onMarkPaid: (patientId: string, month: string, amount: number) => void;
+  onMarkPaid: (
+    patientId: string,
+    month: string,
+    amount: number,
+    paymentId?: string
+  ) => void;
   onUnmarkPaid: (patientId: string, month: string) => void;
   onMarkBillingSent: (patientId: string, month: string, amount: number) => void;
   onToggleSessionPaid: (sessionId: string) => void;
@@ -540,7 +545,12 @@ export function FinanceView({
                           </button>
                           <button
                             onClick={() =>
-                              onMarkPaid(pay.patientId, pay.month, pay.amount)
+                              onMarkPaid(
+                                pay.patientId,
+                                pay.month,
+                                pay.amount,
+                                pay.id
+                              )
                             }
                             className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700"
                           >
