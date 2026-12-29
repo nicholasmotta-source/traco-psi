@@ -260,11 +260,50 @@ export function ScheduleView({
         });
 
         const sessionsByDate = new Map<string, typeof data.sessions>();
+        const existingKeys = new Set<string>();
         for (const s of data.sessions) {
-          if (s.status === "cancelada") continue;
+          if (s.status === "cancelada") {
+            existingKeys.add(`${s.patientId}|${s.date}|${s.time}`);
+            continue;
+          }
+          existingKeys.add(`${s.patientId}|${s.date}|${s.time}`);
           const arr = sessionsByDate.get(s.date) || [];
           arr.push(s);
           sessionsByDate.set(s.date, arr);
+        }
+
+        // Projeta automaticamente horários recorrentes ativos (sem precisar clicar em "Gerar mês")
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(year, month, d);
+          const weekday = dt.getDay();
+          const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          for (const slot of data.recurringSlots) {
+            if (slot.dayOfWeek !== weekday) continue;
+            if (slot.startDate && iso < slot.startDate) continue;
+            if (slot.endDate && iso > slot.endDate) continue;
+            if (slot.frequency === "quinzenal" && slot.startDate) {
+              const anchorMs = new Date(`${slot.startDate}T12:00:00`).getTime();
+              const targetMs = new Date(`${iso}T12:00:00`).getTime();
+              const diffWeeks = Math.floor(Math.round((targetMs - anchorMs) / 86400000) / 7);
+              if (diffWeeks % 2 !== 0) continue;
+            }
+            const key = `${slot.patientId}|${iso}|${slot.time}`;
+            if (existingKeys.has(key)) continue;
+            const patient = patientMap.get(slot.patientId);
+            if (!patient || patient.status !== "ativo") continue;
+            const arr = sessionsByDate.get(iso) || [];
+            arr.push({
+              id: `proj_${slot.id}_${iso}`,
+              patientId: slot.patientId,
+              date: iso,
+              time: slot.time,
+              modality: slot.modality,
+              status: "agendada",
+              priceSnapshot: patient.fee,
+              quickNote: slot.frequency === "quinzenal" ? "Recorrente quinzenal" : "Recorrente semanal",
+            });
+            sessionsByDate.set(iso, arr);
+          }
         }
 
         const cells: Array<{ iso: string | null; day: number | null }> = [];
@@ -417,10 +456,49 @@ export function ScheduleView({
 
       {/* Visão Lista */}
       {viewMode === "lista" && (() => {
-        const todayISO = toISODate(new Date());
-        const upcoming = data.sessions
-          .filter((s) => s.date >= todayISO && s.status !== "cancelada")
-          .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+        const today = new Date();
+        const todayISO = toISODate(today);
+        const realUpcoming = data.sessions.filter(
+          (s) => s.date >= todayISO && s.status !== "cancelada"
+        );
+        const existingKeys = new Set(
+          data.sessions.map((s) => `${s.patientId}|${s.date}|${s.time}`)
+        );
+        const projected: typeof data.sessions = [];
+        for (let offset = 0; offset < 60; offset++) {
+          const dt = new Date(today);
+          dt.setDate(today.getDate() + offset);
+          const iso = toISODate(dt);
+          const weekday = dt.getDay();
+          for (const slot of data.recurringSlots) {
+            if (slot.dayOfWeek !== weekday) continue;
+            if (slot.startDate && iso < slot.startDate) continue;
+            if (slot.endDate && iso > slot.endDate) continue;
+            if (slot.frequency === "quinzenal" && slot.startDate) {
+              const anchorMs = new Date(`${slot.startDate}T12:00:00`).getTime();
+              const targetMs = new Date(`${iso}T12:00:00`).getTime();
+              const diffWeeks = Math.floor(Math.round((targetMs - anchorMs) / 86400000) / 7);
+              if (diffWeeks % 2 !== 0) continue;
+            }
+            const key = `${slot.patientId}|${iso}|${slot.time}`;
+            if (existingKeys.has(key)) continue;
+            const patient = patientMap.get(slot.patientId);
+            if (!patient || patient.status !== "ativo") continue;
+            projected.push({
+              id: `proj_${slot.id}_${iso}`,
+              patientId: slot.patientId,
+              date: iso,
+              time: slot.time,
+              modality: slot.modality,
+              status: "agendada",
+              priceSnapshot: patient.fee,
+              quickNote: slot.frequency === "quinzenal" ? "Recorrente quinzenal" : "Recorrente semanal",
+            });
+          }
+        }
+        const upcoming = [...realUpcoming, ...projected].sort((a, b) =>
+          `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)
+        );
 
         const grouped = new Map<string, typeof upcoming>();
         for (const s of upcoming) {
