@@ -34,6 +34,7 @@ interface ScheduleViewProps {
   onUpdateSlot: (slot: RecurringSlot) => void;
   onDeleteSlot: (slotId: string) => void;
   onGenerateWeekSessions: () => void;
+  onGenerateMonthSessions: (year: number, monthIndex: number) => void;
   onCopyText: (text: string, label: string) => void;
   onSelectPatient: (patientId: string) => void;
 }
@@ -46,6 +47,7 @@ export function ScheduleView({
   onUpdateSlot,
   onDeleteSlot,
   onGenerateWeekSessions,
+  onGenerateMonthSessions,
   onCopyText,
   onSelectPatient,
 }: ScheduleViewProps) {
@@ -195,6 +197,16 @@ export function ScheduleView({
           >
             <CalendarPlus className="h-4 w-4" />
             Gerar semana
+          </button>
+
+          <button
+            onClick={() =>
+              onGenerateMonthSessions(calendarMonth.year, calendarMonth.month)
+            }
+            className="inline-flex items-center gap-2 rounded-2xl border border-salvia-200 bg-salvia-50 px-3.5 py-2 text-xs font-semibold text-salvia-700 hover:bg-salvia-100 sm:text-sm"
+          >
+            <CalendarDays className="h-4 w-4" />
+            Gerar mês
           </button>
 
           <button

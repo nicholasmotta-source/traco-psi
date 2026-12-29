@@ -432,6 +432,66 @@ export function ConsultorioApp() {
     );
   };
 
+  const handleGenerateMonthSessions = (year: number, monthIndex: number) => {
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const added: Session[] = [];
+
+    for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+      const target = new Date(year, monthIndex, dayNum);
+      const weekday = target.getDay();
+      const dateStr = toISODate(target);
+
+      for (const slot of data.recurringSlots) {
+        if (slot.dayOfWeek !== weekday) continue;
+        if (slot.startDate && dateStr < slot.startDate) continue;
+        if (slot.endDate && dateStr > slot.endDate) continue;
+        if (slot.frequency === "quinzenal" && slot.startDate) {
+          const anchorMs = new Date(`${slot.startDate}T12:00:00`).getTime();
+          const targetMs = new Date(`${dateStr}T12:00:00`).getTime();
+          const diffDays = Math.round((targetMs - anchorMs) / 86400000);
+          const diffWeeks = Math.floor(diffDays / 7);
+          if (diffWeeks % 2 !== 0) continue;
+        }
+        const exists =
+          data.sessions.some(
+            (s) =>
+              s.patientId === slot.patientId &&
+              s.date === dateStr &&
+              s.time === slot.time
+          ) ||
+          added.some(
+            (s) =>
+              s.patientId === slot.patientId &&
+              s.date === dateStr &&
+              s.time === slot.time
+          );
+        if (exists) continue;
+        const patient = data.patients.find((p) => p.id === slot.patientId);
+        if (!patient || patient.status !== "ativo") continue;
+        added.push({
+          id: generateId("s"),
+          patientId: patient.id,
+          date: dateStr,
+          time: slot.time,
+          modality: slot.modality,
+          status: "agendada",
+          priceSnapshot: patient.fee,
+        });
+      }
+    }
+
+    if (added.length === 0) {
+      showToast("Todas as sessões deste mês já estão criadas.");
+      return;
+    }
+
+    updateData(
+      { ...data, sessions: [...data.sessions, ...added] },
+      `${added.length} sessão(ões) gerada(s) para ${String(monthIndex + 1).padStart(2, "0")}/${year}!`,
+      true
+    );
+  };
+
   const handleSavePatient = (patient: Patient) => {
     const exists = data.patients.some((p) => p.id === patient.id);
     const patients = exists
@@ -836,6 +896,7 @@ export function ConsultorioApp() {
               onUpdateSlot={handleUpdateSlot}
               onDeleteSlot={handleDeleteSlot}
               onGenerateWeekSessions={handleGenerateWeekSessions}
+              onGenerateMonthSessions={handleGenerateMonthSessions}
               onCopyText={handleCopyText}
               onSelectPatient={(id) => {
                 setSelectedPatientId(id);
