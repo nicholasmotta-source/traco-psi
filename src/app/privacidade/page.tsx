@@ -107,16 +107,48 @@ export default function PrivacidadePage() {
                 <strong>Acesso interno e suboperadores:</strong> utilizamos a{" "}
                 <strong>Vercel</strong> (hospedagem e funções de servidor) e o{" "}
                 <strong>Supabase</strong> (autenticação e banco de dados) como
-                suboperadores de infraestrutura. O acesso técnico administrativo ao
-                banco é restrito à manutenção de segurança, operação do serviço
-                ou solicitação expressa do(a) profissional.
+                suboperadores de infraestrutura. Quando houver cobrança ativa, o
+                processamento financeiro será feito por gateway de pagamento
+                parceiro (como suboperador) — o Traço Psi não armazena dados
+                completos de cartão de crédito. O acesso técnico administrativo
+                ao banco é restrito à manutenção de segurança, operação do
+                serviço ou solicitação expressa do(a) profissional.
+              </li>
+              <li>
+                <strong>Transferência internacional (LGPD art. 33):</strong>{" "}
+                mesmo com o banco configurado em região adequada, parte da
+                infraestrutura técnica (execução em nuvem, autenticação, CDN e
+                logs operacionais da Vercel e do Supabase) pode processar dados
+                fora do Brasil, sob padrões contratuais e técnicos internacionais
+                de segurança.
               </li>
               <li>
                 <strong>Segurança de login:</strong> proteção contra tentativas
                 repetidas de acesso (bloqueio temporário) e cabeçalhos HTTP de
                 segurança.
               </li>
+              <li>
+                <strong>Incidentes de segurança (LGPD art. 48):</strong> caso
+                ocorra incidente de segurança relevante com risco ou dano aos
+                dados tratados, o Traço Psi comunicará o(a) profissional
+                (Controlador(a)) em prazo razoável, com as informações técnicas
+                disponíveis, para que sejam adotadas as providências cabíveis
+                junto aos pacientes e à ANPD.
+              </li>
             </ul>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-slate-900">
+              3.1. Cookies e armazenamento local
+            </h2>
+            <p className="mt-1">
+              O Traço Psi utiliza apenas cookies e armazenamento local do
+              navegador <strong>estritamente necessários</strong> para manter
+              sua sessão autenticada, preferências de uso e o funcionamento do
+              aplicativo web/PWA. Não utilizamos cookies de publicidade nem
+              rastreadores comportamentais de terceiros.
+            </p>
           </section>
 
           <section>
@@ -186,6 +218,31 @@ export default function PrivacidadePage() {
               JSON). Após o encerramento da conta ou término do período de
               carência pós-cancelamento, a guarda legal pelo prazo mínimo
               permanece sob responsabilidade exclusiva do(a) profissional.
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-areia-border bg-slate-50/70 p-4 text-xs text-slate-700">
+            <h2 className="text-sm font-semibold text-slate-900">
+              7. Identificação do Operador e canal de privacidade/suporte
+            </h2>
+            <p className="mt-1.5">
+              <strong>Responsável legal:</strong> 53.025.166 NICHOLAS DA MOTTA
+              <br />
+              <strong>CNPJ:</strong> 53.025.166/0001-29
+              <br />
+              <strong>Cidade/UF:</strong> Santa Maria / RS
+              <br />
+              <strong>E-mail de suporte e privacidade (LGPD):</strong>{" "}
+              <a
+                href="mailto:traco.clinica.psi@gmail.com"
+                className="font-medium text-petroleo-600 hover:underline"
+              >
+                traco.clinica.psi@gmail.com
+              </a>
+            </p>
+            <p className="mt-2 text-[11px] text-slate-500">
+              Você também pode enviar solicitações pelo canal de suporte dentro
+              do aplicativo (em <strong>Ajustes → Suporte e sugestões</strong>).
             </p>
           </section>
         </div>

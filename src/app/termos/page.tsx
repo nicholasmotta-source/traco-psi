@@ -62,9 +62,12 @@ export default function TermosPage() {
               Os dados trafegam por <strong>HTTPS/TLS</strong>, ficam isolados
               por conta via <strong>Row Level Security (RLS)</strong> e são
               armazenados com criptografia em repouso{" "}
-              <strong>AES-256-GCM</strong> no servidor. O(a) usuário(a) é
-              responsável pela confidencialidade de sua senha e pela segurança
-              dos dispositivos utilizados.
+              <strong>AES-256-GCM</strong> no servidor. Por transparência: não
+              se trata de criptografia ponta a ponta (zero-knowledge), pois a
+              chave mestra permanece protegida em ambiente de servidor para
+              permitir a exibição e sincronização dos dados quando você faz
+              login. O(a) usuário(a) é responsável pela confidencialidade de sua
+              senha e pela segurança dos dispositivos utilizados.
             </p>
             <p className="mt-2">
               Como o CFP exige a guarda mínima de prontuários por{" "}
@@ -76,7 +79,46 @@ export default function TermosPage() {
 
           <section>
             <h2 className="text-base font-semibold text-slate-900">
-              4. Cancelamento, inatividade e exclusão de dados
+              4. Planos, cobrança, renovação e garantia (CDC)
+            </h2>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li>
+                <strong>Período de teste:</strong> novos cadastros têm{" "}
+                <strong>30 dias grátis</strong> com acesso completo, sem exigir
+                cartão de crédito.
+              </li>
+              <li>
+                <strong>Planos e renovação:</strong> após o teste, o uso
+                contínuo ocorre por assinatura — plano mensal (
+                <strong>R$ 39,90/mês</strong>) ou anual (
+                <strong>R$ 399/ano</strong>) — com renovação automática
+                enquanto não cancelada.
+              </li>
+              <li>
+                <strong>Garantia de 7 dias (art. 49 do CDC):</strong> em até{" "}
+                <strong>7 dias corridos</strong> após o primeiro pagamento,
+                você pode desistir da assinatura e solicitar reembolso integral.
+              </li>
+              <li>
+                <strong>Cancelamento em 1 clique e reembolso:</strong> você pode
+                cancelar a qualquer momento para interromper cobranças futuras.
+                Após o prazo de 7 dias, no plano mensal o acesso permanece ativo
+                até o fim do ciclo pago; no plano anual, o cancelamento evita a
+                próxima renovação, sem reembolso proporcional do período já
+                iniciado, salvo disposição legal em contrário.
+              </li>
+              <li>
+                <strong>Reajuste de preço:</strong> eventual alteração de valor
+                será comunicada com antecedência mínima de{" "}
+                <strong>30 dias</strong> por e-mail antes de valer para novas
+                renovações.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-slate-900">
+              5. Cancelamento, inatividade e exclusão de dados
             </h2>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               <li>
@@ -106,7 +148,7 @@ export default function TermosPage() {
 
           <section>
             <h2 className="text-base font-semibold text-slate-900">
-              5. Ditado por voz opcional e uso adequado
+              6. Ditado por voz opcional e uso adequado
             </h2>
             <p className="mt-1">
               O recurso opcional <strong>Ditar</strong> utiliza o reconhecimento
@@ -119,13 +161,67 @@ export default function TermosPage() {
 
           <section>
             <h2 className="text-base font-semibold text-slate-900">
-              6. Alterações destes termos
+              7. Disponibilidade e limitação de responsabilidade
+            </h2>
+            <p className="mt-1">
+              Empregamos boas práticas técnicas para manter a plataforma estável,
+              mas não há garantia de disponibilidade ininterrupta 100% do tempo.
+              O Traço Psi não responde por indisponibilidades causadas por
+              manutenções programadas, falhas de internet do(a) usuário(a) ou
+              instabilidades de provedores terceiros (como hospedagem, banco de
+              dados e gateway de pagamento). A conferência fiscal, tributária e
+              a veracidade dos dados exportados para o{" "}
+              <strong>Receita Saúde / Carnê-Leão Web</strong> (como CPF, datas e
+              valores) são de responsabilidade exclusiva do(a) profissional.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-slate-900">
+              8. Propriedade intelectual, legislação e foro
+            </h2>
+            <p className="mt-1">
+              O código-fonte, a marca, a identidade visual e a interface
+              pertencem ao <strong>Traço Psi</strong>. Os dados clínicos,
+              cadastrais e financeiros inseridos pertencem exclusivamente ao(à)
+              profissional e aos respectivos titulares, com exportação sempre
+              liberada. Estes termos são regidos pela legislação brasileira,
+              elegendo-se o foro da comarca de{" "}
+              <strong>Santa Maria / RS</strong>, ressalvado o foro do domicílio
+              do consumidor quando aplicável.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-slate-900">
+              9. Alterações destes termos
             </h2>
             <p className="mt-1">
               Estes termos podem ser atualizados para refletir melhorias de
               segurança ou adequações legais (incluindo termos comerciais quando
               aplicáveis). A versão vigente estará sempre disponível nesta
               página.
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-areia-border bg-slate-50/70 p-4 text-xs text-slate-700">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Identificação do fornecedor e suporte
+            </h2>
+            <p className="mt-1.5">
+              <strong>Responsável legal:</strong> 53.025.166 NICHOLAS DA MOTTA
+              <br />
+              <strong>CNPJ:</strong> 53.025.166/0001-29
+              <br />
+              <strong>Cidade/UF:</strong> Santa Maria / RS
+              <br />
+              <strong>E-mail de suporte:</strong>{" "}
+              <a
+                href="mailto:traco.clinica.psi@gmail.com"
+                className="font-medium text-petroleo-600 hover:underline"
+              >
+                traco.clinica.psi@gmail.com
+              </a>
             </p>
           </section>
         </div>
