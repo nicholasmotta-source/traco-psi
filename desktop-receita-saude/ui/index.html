@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Traço Psi · Receita Saúde</title>
+<style>
+  :root {
+    --linen: #F6F3EC;
+    --sidebar: #EFEBE2;
+    --surface: #FFFFFF;
+    --surface-soft: #FAF8F4;
+    --border: #E4DED2;
+    --border-strong: #D6CEBE;
+
+    --petrol: #1B4D4F;
+    --petrol-dark: #143B3D;
+    --petrol-tint: #EAF2F1;
+    --sage: #0F766E;
+    --sage-bg: #E8F5F0;
+    --sage-border: #B3DEC9;
+
+    --terra: #B45309;
+    --terra-bg: #FEF4E8;
+    --terra-border: #F5CFA0;
+
+    --rose: #9F1239;
+    --rose-bg: #FFF1F2;
+    --rose-border: #FECDD3;
+
+    --ink: #1C2626;
+    --ink-soft: #4B5B5B;
+    --muted: #768484;
+
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+    --radius-xl: 28px;
+    --shadow-soft: 0 2px 12px rgba(27, 77, 79, 0.045);
+    --shadow-card: 0 8px 28px rgba(27, 77, 79, 0.06);
+    --shadow-float: 0 12px 32px rgba(20, 59, 61, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--linen);
+    color: var(--ink);
+    display: flex;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── SIDEBAR ── */
+  aside.sidebar {
+    width: 248px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 22px 16px 18px;
+    user-select: none;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 8px 22px;
+  }
+  .brand-mark {
+    width: 40px; height: 40px;
+    border-radius: 13px;
+    background: linear-gradient(145deg, var(--petrol) 0%, var(--petrol-dark) 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 6px 16px rgba(27, 77, 79, 0.22);
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--petrol-dark);
+    letter-spacing: -0.3px;
+    line-height: 1.1;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  .nav-group { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 12px 6px;
+  }
+  .nav-item {
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 13px;
+    border-radius: 13px;
+    font-size: 13.5px;
+    font-weight: 550;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.16s ease;
+  }
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.8; }
+  .nav-item:hover { background: rgba(27, 77, 79, 0.06); color: var(--petrol-dark); }
+  .nav-item.active {
+    background: var(--surface);
+    color: var(--petrol-dark);
+    font-weight: 650;
+    box-shadow: 0 2px 10px rgba(27, 77, 79, 0.08);
+  }
+  .nav-item.active svg { opacity: 1; stroke: var(--petrol); }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--petrol-tint);
+    color: var(--petrol);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .offline-card {
+    background: rgba(255,255,255,0.68);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 12px 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dot-live {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+    flex-shrink: 0;
+  }
+  .offline-card strong { display: block; font-size: 12px; color: var(--ink); }
+  .offline-card span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  /* ── WORKSPACE ── */
+  main.workspace {
+    flex: 1;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 28px 36px 36px;
+    scroll-behavior: smooth;
+  }
+  .view {
+    display: none;
+    max-width: 1080px;
+    margin: 0 auto;
+    flex-direction: column;
+    gap: 20px;
+    animation: rise 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .view.active { display: flex; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 4px;
+  }
+  h1.title {
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--petrol-dark);
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+  p.subtitle {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin-top: 5px;
+    line-height: 1.45;
+  }
+
+  /* ── CARDS & BUTTONS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    box-shadow: var(--shadow-soft);
+  }
+  .card-soft {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+  }
+
+  .btn {
+    border: 0;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.16s ease;
+    font-family: inherit;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--petrol);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(27, 77, 79, 0.22);
+  }
+  .btn-primary:hover { background: var(--petrol-dark); }
+  .btn-sage {
+    background: var(--sage);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.22);
+  }
+  .btn-sage:hover { background: #0C625B; }
+  .btn-soft {
+    background: var(--petrol-tint);
+    color: var(--petrol-dark);
+  }
+  .btn-soft:hover { background: #DBE9E8; }
+  .btn-outline {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+  }
+  .btn-outline:hover { background: var(--surface-soft); border-color: var(--petrol); }
+  .btn-sm { padding: 7px 13px; font-size: 12.5px; border-radius: 10px; }
+
+  /* ── HERO (INÍCIO) ── */
+  .hero {
+    background: linear-gradient(125deg, #1B4D4F 0%, #164042 62%, #0F766E 100%);
+    color: #fff;
+    border-radius: var(--radius-xl);
+    padding: 30px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    box-shadow: 0 14px 36px rgba(20, 59, 61, 0.18);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -60px; top: -60px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    background: rgba(167, 243, 208, 0.1);
+    pointer-events: none;
+  }
+  .hero h2 {
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .hero p {
+    margin-top: 8px;
+    font-size: 13.5px;
+    color: #D7ECEB;
+    max-width: 520px;
+    line-height: 1.5;
+  }
+  .hero .btn-hero {
+    background: #FFFFFF;
+    color: var(--petrol-dark);
+    padding: 13px 22px;
+    border-radius: 14px;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.16);
+    flex-shrink: 0;
+  }
+  .hero .btn-hero:hover { background: #ECFDF5; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-soft);
+  }
+  .kpi.tint-sage { background: var(--sage-bg); border-color: var(--sage-border); }
+  .kpi.tint-terra { background: var(--terra-bg); border-color: var(--terra-border); }
+  .kpi.tint-petrol { background: var(--petrol-tint); border-color: #C9DFDE; }
+  .kpi-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.55px;
+    color: var(--muted);
+  }
+  .kpi-val {
+    display: block;
+    margin-top: 8px;
+    font-family: Georgia, "Iowan Old Style", serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--petrol-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-sub { font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; }
+
+  .home-cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+  .step-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+  .step-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px; border-radius: 14px; background: var(--surface-soft);
+    border: 1px solid var(--border);
+  }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 9px;
+    background: var(--petrol-tint); color: var(--petrol-dark);
+    font-weight: 700; font-size: 12.5px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .step-row strong { font-size: 13px; color: var(--ink); display: block; }
+  .step-row span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* ── UPLOAD DROPZONES (CONCILIAÇÃO) ── */
+  .drop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .dropzone {
+    background: var(--surface);
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: left;
+  }
+  .dropzone:hover { border-color: var(--petrol); background: #FBFDFC; transform: translateY(-1px); box-shadow: var(--shadow-card); }
+  .dropzone.loaded { border-style: solid; border-color: var(--sage-border); background: var(--sage-bg); }
+  .drop-icon {
+    width: 48px; height: 48px; border-radius: 15px;
+    background: var(--petrol-tint); color: var(--petrol);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .dropzone.loaded .drop-icon { background: #fff; color: var(--sage); }
+  .drop-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .drop-desc { font-size: 12px; color: var(--muted); margin-top: 3px; word-break: break-word; }
+  .dropzone.loaded .drop-desc { color: #065F46; font-weight: 600; }
+
+  .reconcile-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+  }
+  .prof-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--ink-soft);
+  }
+  .prof-pill strong { color: var(--petrol-dark); }
+  .prof-pill.warn { color: var(--terra); }
+
+  /* ── TOOLBAR & TABLE ── */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .filter-pills { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .pill-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .pill-btn:hover { border-color: var(--petrol); color: var(--petrol); }
+  .pill-btn.active { background: var(--petrol); color: #fff; border-color: var(--petrol); }
+
+  input.search, input.field-in {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 13px;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  input.search:focus, input.field-in:focus { border-color: var(--sage); background: #fff; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
+
+  .table-shell {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: auto;
+    max-height: 360px;
+    background: #fff;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: #F4F1EA;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.55px;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #F3F0E9;
+    vertical-align: middle;
+  }
+  tbody tr { cursor: pointer; transition: background 0.12s; }
+  tbody tr:hover { background: #F7FBFA; }
+  tbody tr.selected { background: #F1F8F6; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--petrol-dark); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .b-ok { background: var(--sage-bg); color: #065F46; border: 1px solid var(--sage-border); }
+  .b-div { background: var(--terra-bg); color: var(--terra); border: 1px solid var(--terra-border); }
+  .b-cpf { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-border); }
+  .b-none { background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; }
+
+  .export-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap;
+    background: var(--petrol-dark);
+    color: #fff;
+    border-radius: 18px;
+    padding: 14px 20px;
+    box-shadow: var(--shadow-float);
+  }
+  .export-summary { display: flex; align-items: center; gap: 20px; font-size: 13px; color: #CFE5E4; }
+  .export-summary strong { display: block; font-size: 18px; color: #fff; font-family: Georgia, serif; }
+
+  /* ── CHART ── */
+  .chart-wrap {
+    height: 260px;
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 28px 16px 14px;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .bar-col {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end; gap: 8px; height: 100%;
+  }
+  .bar-val { font-size: 11px; font-weight: 700; color: var(--petrol-dark); font-variant-numeric: tabular-nums; }
+  .bar {
+    width: 100%; max-width: 56px;
+    border-radius: 12px 12px 4px 4px;
+    background: linear-gradient(180deg, #149186 0%, var(--petrol) 100%);
+    transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s;
+  }
+  .bar:hover { transform: scaleY(1.03); filter: brightness(1.06); }
+  .bar-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  /* ── SETTINGS FORM ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 680px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  .form-group small { font-size: 11px; color: var(--muted); }
+
+  /* ── EMPTY & TOAST ── */
+  .empty { padding: 40px 24px; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .toast {
+    position: fixed; right: 26px; bottom: 22px; z-index: 99;
+    background: var(--petrol-dark); color: #fff;
+    padding: 12px 18px; border-radius: 14px;
+    font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow-float);
+    opacity: 0; pointer-events: none; transform: translateY(12px);
+    transition: all 0.22s ease; max-width: 420px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { background: #9F1239; }
+</style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" style="background:none;box-shadow:0 4px 12px rgba(41,71,90,0.14);border-radius:12px;overflow:hidden">
+        <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="16" fill="#FAF7F2"/>
+          <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" fill="none" stroke="#E5DEC9" stroke-width="1.5"/>
+          <g transform="translate(0, 1)">
+            <path d="M14 16C19 16 18 33 26 33C31 33 32 14 34 14C36 14 33 29 30 35" fill="none" stroke="#6D8C7E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.48"/>
+            <path d="M31 39C27 44 26 52 29 53C33 54 34 42 40 37C46 32 50 22 52 16" fill="none" stroke="#C97D60" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.52"/>
+            <path d="M15 16C20 16 18 35 27 35C32 35 33 14 36 14C39 14 34 32 31 40C28 48 27 52 30 53C33 54 34 44 39 38C45 31 48 20 52 16" fill="none" stroke="#29475A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M33 33C35 29 36 25 36.5 21" fill="none" stroke="#29475A" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Traço Psi</div>
+        <div class="brand-sub">Receita Saúde</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Estúdio Fiscal</div>
+      <button class="nav-item active" data-view="conc" onclick="go('conc')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Conciliação
+        <span class="nav-badge" id="nav-conc-badge" style="display:none">0</span>
+      </button>
+      <button class="nav-item" data-view="hist" onclick="go('hist')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Histórico
+      </button>
+      <button class="nav-item" data-view="an" onclick="go('an')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 10v8"/><path d="M17 6v12"/></svg>
+        Análises
+      </button>
+
+      <div class="nav-label" style="margin-top:14px">Ajuda &amp; Preferências</div>
+      <button class="nav-item" data-view="guide" onclick="go('guide')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+        Onde subir no e-CAC
+      </button>
+      <button class="nav-item" data-view="cfg" onclick="go('cfg')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.09H21a2 2 0 1 1 0 4h-.09c-.65.07-1.16.49-1.51 1Z"/></svg>
+        Ajustes
+      </button>
+    </div>
+
+    </aside>
+
+  <!-- WORKSPACE -->
+  <main class="workspace">
+
+    <!-- 1. INÍCIO (desativada) -->
+    <section id="view-home" class="view">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Resumo do Consultório</div>
+          <h1 class="title" id="greeting">Olá! Bom trabalho hoje.</h1>
+          <p class="subtitle">Organize seus recibos do Receita Saúde com calma, sem depender de internet.</p>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div>
+          <h2>Nova conciliação bancária</h2>
+          <p>Junte sua planilha de atendimentos ao extrato do banco. O aplicativo agrupa pagamentos automaticamente e gera 1 linha por depósito no padrão oficial da Receita Federal (ocupação 255).</p>
+        </div>
+        <button class="btn btn-hero" onclick="go('conc')">Começar agora →</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi tint-sage">
+          <span class="kpi-lbl">Total Emitido</span>
+          <strong class="kpi-val" id="h-rev">R$ 0,00</strong>
+          <span class="kpi-sub">no histórico local</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-lbl">Recibos Gerados</span>
+          <strong class="kpi-val" id="h-rec">0</strong>
+          <span class="kpi-sub">linhas exportadas</span>
+        </div>
+        <div class="kpi tint-petrol">
+          <span class="kpi-lbl">Ticket Médio</span>
+          <strong class="kpi-val" id="h-tkt">R$ 0,00</strong>
+          <span class="kpi-sub">por depósito</span>
+        </div>
+        <div class="kpi tint-terra">
+          <span class="kpi-lbl">Pacientes Salvos</span>
+          <strong class="kpi-val" id="h-pat">0</strong>
+          <span class="kpi-sub">com CPF reaproveitável</span>
+        </div>
+      </div>
+
+      <div class="home-cols">
+        <div class="card">
+          <h3 style="font-family:Georgia,serif;color:var(--petrol-dark);font-size:17px">Últimos recibos exportados</h3>
+          <div id="home-recent" style="margin-top:12px">
+            <div class="empty" style="padding:26px 12px">Seus últimos recibos aparecerão aqui após a primeira exportação.</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-family:Georgia,serif;color:var(--petrol-dark);font-size:17px">Como funciona em 3 passos</h3>
+          <div class="step-list">
+            <div class="step-row">
+              <div class="step-num">1</div>
+              <div><strong>Configure seus dados uma vez</strong><span>Informe seu CPF e CRP em Ajustes. Eles ficam salvos apenas no seu computador.</span></div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">2</div>
+              <div><strong>Anexe planilha e extrato</strong><span>Envie `.xlsx`/`.csv` de atendimentos e `.ofx`/`.csv` do banco.</span></div>
+            </div>
+            <div class="step-row">
+              <div class="step-num">3</div>
+              <div><strong>Revise e baixe o CSV</strong><span>Confira os valores conciliados e suba o arquivo no Carnê-Leão Web.</span></div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <button class="btn btn-soft" style="width:100%" onclick="openGuide()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+              Abrir Guia PDF — Onde subir no e-CAC
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. CONCILIAÇÃO -->
+    <section id="view-conc" class="view active">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Fluxo guiado</div>
+          <h1 class="title">Conciliação &amp; CSV</h1>
+          <p class="subtitle">Um recibo por entrada bancária, com a data exata em que o dinheiro caiu na conta.</p>
+        </div>
+      </div>
+
+      <div class="drop-grid">
+        <button class="dropzone" id="dz-sheet" onclick="pickSheet()">
+          <div class="drop-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+          </div>
+          <div>
+            <div class="drop-title">1. Planilha de Atendimentos</div>
+            <div class="drop-desc" id="sheet-name">Clique para escolher .xlsx, .xlsm ou .csv</div>
+          </div>
+        </button>
+
+        <button class="dropzone" id="dz-bank" onclick="pickBank()">
+          <div class="drop-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          </div>
+          <div>
+            <div class="drop-title">2. Extrato Bancário</div>
+            <div class="drop-desc" id="bank-name">Clique para escolher .ofx, .csv ou .xlsx</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="reconcile-bar">
+        <div class="prof-pill" id="prof-status">
+          CPF/CRP não configurados — <a href="#" onclick="event.preventDefault(); go('cfg')" style="color:var(--petrol);font-weight:700">configurar em Ajustes</a>
+        </div>
+        <button class="btn btn-primary" onclick="runReconcile()">Conciliar arquivos →</button>
+      </div>
+
+      <div class="card" style="padding:18px 20px">
+        <div class="toolbar">
+          <div class="filter-pills">
+            <button class="pill-btn active" data-filter="ALL" onclick="setFilter('ALL', this)">Todos</button>
+            <button class="pill-btn" data-filter="OK" onclick="setFilter('OK', this)">OK</button>
+            <button class="pill-btn" data-filter="DIV" onclick="setFilter('DIV', this)">Divergentes / CPF</button>
+            <button class="pill-btn" data-filter="NONE" onclick="setFilter('NONE', this)">Sem vínculo</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" class="search" id="conc-search" placeholder="Buscar paciente ou descrição…" oninput="renderItems()" style="width:230px" />
+            <button class="btn btn-outline btn-sm" onclick="selectOnlyOk()">Só OK</button>
+            <button class="btn btn-outline btn-sm" onclick="clearSelection()">Limpar</button>
+          </div>
+        </div>
+
+        <div class="table-shell">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px">CSV</th>
+                <th>Status</th>
+                <th>Data Extrato</th>
+                <th style="text-align:right">Valor</th>
+                <th>Paciente</th>
+                <th>CPF Pagador</th>
+                <th>Descrição Extrato</th>
+                <th>Detalhe</th>
+              </tr>
+            </thead>
+            <tbody id="conc-body">
+              <tr><td colspan="8" class="empty">Selecione os dois arquivos acima e clique em <strong>Conciliar arquivos</strong> para revisar os lançamentos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="export-bar">
+        <div class="export-summary">
+          <div><span>Selecionados</span><strong id="exp-count">0</strong></div>
+          <div><span>Total no CSV</span><strong id="exp-total">R$ 0,00</strong></div>
+        </div>
+        <button class="btn btn-sage" style="padding:12px 24px;font-size:14px" onclick="exportCsv()">Baixar CSV Receita Saúde</button>
+      </div>
+    </section>
+
+    <!-- 3. HISTÓRICO -->
+    <section id="view-hist" class="view">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Registro local</div>
+          <h1 class="title">Histórico de recibos</h1>
+          <p class="subtitle">Todos os lotes já exportados ficam guardados localmente no SQLite.</p>
+        </div>
+        <button class="btn btn-soft btn-sm" onclick="loadHistory()">Atualizar</button>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" class="search" id="hist-search" placeholder="Filtrar por paciente ou CPF…" oninput="renderHistory()" style="width:280px" />
+          <span id="hist-count" style="font-size:12.5px;color:var(--muted);font-weight:600">0 registro(s)</span>
+        </div>
+        <div class="table-shell" style="max-height:460px">
+          <table>
+            <thead>
+              <tr>
+                <th>Data Pagamento</th>
+                <th>Paciente</th>
+                <th>CPF Pagador</th>
+                <th style="text-align:right">Valor</th>
+                <th>Exportado em</th>
+              </tr>
+            </thead>
+            <tbody id="hist-body">
+              <tr><td colspan="5" class="empty">Nenhum recibo exportado ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ANÁLISES -->
+    <section id="view-an" class="view">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Visão financeira</div>
+          <h1 class="title">Análises &amp; Gráficos</h1>
+          <p class="subtitle">Acompanhe a evolução mensal dos recibos emitidos pelo aplicativo.</p>
+        </div>
+        <button class="btn btn-soft btn-sm" onclick="loadAnalytics()">Atualizar dados</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi tint-sage"><span class="kpi-lbl">Total Faturado</span><strong class="kpi-val" id="an-rev">R$ 0,00</strong></div>
+        <div class="kpi"><span class="kpi-lbl">Recibos Exportados</span><strong class="kpi-val" id="an-rec">0</strong></div>
+        <div class="kpi tint-petrol"><span class="kpi-lbl">Ticket Médio</span><strong class="kpi-val" id="an-tkt">R$ 0,00</strong></div>
+        <div class="kpi tint-terra"><span class="kpi-lbl">Pacientes Salvos</span><strong class="kpi-val" id="an-pat">0</strong></div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-family:Georgia,serif;color:var(--petrol-dark);font-size:18px">Faturamento mensal</h3>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:3px">Soma dos recibos exportados agrupados por mês de pagamento.</p>
+        <div id="chart-area" class="chart-wrap">
+          <div class="empty" style="width:100%">Exporte seu primeiro lote para visualizar o gráfico mensal.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ONDE SUBIR NO e-CAC -->
+    <section id="view-guide" class="view">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Manual RFB v2.1 · Perguntas 11, 24 e 25</div>
+          <h1 class="title">Onde subir no e-CAC</h1>
+          <p class="subtitle">Passo a passo para importar em lote seus recibos no Carnê-Leão Web.</p>
+        </div>
+        <button class="btn btn-soft btn-sm" onclick="openGuide()">Abrir versão PDF</button>
+      </div>
+
+      <div class="card" style="background:var(--terra-bg);border-color:var(--terra-border);padding:16px 20px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:var(--terra);margin-bottom:6px">
+          Antes de começar · fazer 1 vez por ano-calendário
+        </div>
+        <ul style="padding-left:18px;font-size:13px;color:#78350F;line-height:1.6">
+          <li>Tenha conta <strong>gov.br nível Prata ou Ouro</strong> e registro ativo no <strong>CRP</strong>.</li>
+          <li>Acesse o <strong>Carnê-Leão Web</strong> em <em>cav.receita.fazenda.gov.br → Declarações e Demonstrativos → Acessar Carnê-Leão</em>.</li>
+          <li>Em <strong>Configuração</strong>, marque <strong>Trabalhador Autônomo = Sim</strong>.</li>
+          <li>Em <strong>Identificação</strong>, informe a ocupação <strong>Psicólogo (código 255)</strong> e seu CRP.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 style="font-family:Georgia,serif;color:var(--petrol-dark);font-size:18px">Passo a passo em 7 etapas</h3>
+        <div class="step-list">
+          <div class="step-row"><div class="step-num">1</div><div><strong>Gere o arquivo CSV conciliado</strong><span>Na aba Conciliação, confira os valores e baixe o CSV (mesmo ano-calendário, máx. 1.000 linhas).</span></div></div>
+          <div class="step-row"><div class="step-num">2</div><div><strong>Acesse o Portal e-CAC</strong><span>Entre em <em>cav.receita.fazenda.gov.br</em> com sua conta gov.br e abra o Carnê-Leão Web.</span></div></div>
+          <div class="step-row"><div class="step-num">3</div><div><strong>Clique em “Escrituração”</strong><span>No menu lateral esquerdo do Carnê-Leão Web.</span></div></div>
+          <div class="step-row"><div class="step-num">4</div><div><strong>Clique em “Importar Escrituração”</strong><span>Selecione o arquivo <strong>.csv</strong> salvo no seu computador.</span></div></div>
+          <div class="step-row"><div class="step-num">5</div><div><strong>Clique em “Analisar Arquivo”</strong><span>O sistema valida todas as linhas e avisa exatamente se houver algum campo para ajustar.</span></div></div>
+          <div class="step-row"><div class="step-num">6</div><div><strong>Confirme em “Importar”</strong><span>Todos os recibos são emitidos em lote de uma só vez.</span></div></div>
+          <div class="step-row"><div class="step-num">7</div><div><strong>Baixe a relação de recibos</strong><span>Os comprovantes também ficam disponíveis em <em>Histórico da Escrituração</em> e no App Receita Federal.</span></div></div>
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--sage-bg);border-color:var(--sage-border);padding:16px 20px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:var(--sage);margin-bottom:6px">
+          Subiu algum recibo errado? (Pergunta 25)
+        </div>
+        <p style="font-size:13px;color:var(--petrol-dark);line-height:1.55">
+          Até <strong>10 dias corridos</strong> após a emissão, você pode cancelar o recibo <strong>individualmente</strong> ou desfazer o lote inteiro em <em>Histórico da Escrituração → “Desfazer escrituração”</em>, corrigir no app e reenviar.
+        </p>
+      </div>
+    </section>
+
+    <!-- 5. AJUSTES -->
+    <section id="view-cfg" class="view">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Identificação profissional</div>
+          <h1 class="title">Ajustes</h1>
+          <p class="subtitle">Preencha uma única vez. Os dados ficam salvos apenas neste computador.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="form-group" style="grid-column: span 2">
+            <label for="prof-name">Como prefere ser chamado(a)?</label>
+            <input type="text" class="field-in" id="prof-name" placeholder="Ex.: Dra. Mariana" />
+            <small>Usado apenas na saudação da tela inicial.</small>
+          </div>
+          <div class="form-group">
+            <label for="prof-cpf">Seu CPF (obrigatório para o CSV)</label>
+            <input type="text" class="field-in" id="prof-cpf" placeholder="000.000.000-00" />
+            <small>Exigido pela Receita Federal no arquivo em lote.</small>
+          </div>
+          <div class="form-group">
+            <label for="prof-crp">CRP</label>
+            <input type="text" class="field-in" id="prof-crp" placeholder="Ex.: 07/12345" />
+            <small>Opcional se você tiver apenas 1 registro ativo.</small>
+          </div>
+        </div>
+        <div style="margin-top:20px;display:flex;gap:12px;align-items:center">
+          <button class="btn btn-primary" onclick="saveProf()">Salvar informações</button>
+          <span style="font-size:12px;color:var(--muted)">Armazenamento local em `%APPDATA%\ReceitaSaudeOffline`</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  let items = [];
+  let historyRows = [];
+  let currentFilter = "ALL";
+
+  function fmtBRL(v) {
+    return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+  function toast(msg, isErr = false) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(window.__t);
+    window.__t = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+  function go(viewId) {
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === viewId));
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + viewId));
+    if (viewId === "hist") loadHistory();
+    if (viewId === "an") loadAnalytics();
+    if (viewId === "home") { loadAnalytics(); loadHistory(); }
+  }
+  function updateProfBanner() {
+    const cpf = document.getElementById("prof-cpf").value.trim();
+    const crp = document.getElementById("prof-crp").value.trim();
+    const el = document.getElementById("prof-status");
+    if (cpf) {
+      el.className = "prof-pill";
+      el.innerHTML = `Profissional: <strong>${cpf}</strong>${crp ? " · CRP " + crp : ""} · <a href="#" onclick="event.preventDefault(); go('cfg')" style="color:var(--sage);font-weight:600">editar</a>`;
+    } else {
+      el.className = "prof-pill warn";
+      el.innerHTML = `CPF não configurado — <a href="#" onclick="event.preventDefault(); go('cfg')" style="color:var(--petrol);font-weight:700">configurar em Ajustes</a>`;
+    }
+  }
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll(".filter-pills .pill-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderItems();
+  }
+  function badgeFor(status) {
+    if (status === "OK") return '<span class="badge b-ok">OK</span>';
+    if (status === "DIVERGENTE") return '<span class="badge b-div">Divergente</span>';
+    if (status === "CPF_INVALIDO") return '<span class="badge b-cpf">CPF inválido</span>';
+    return '<span class="badge b-none">Sem vínculo</span>';
+  }
+  function renderItems() {
+    const q = (document.getElementById("conc-search").value || "").toLowerCase().trim();
+    const tb = document.getElementById("conc-body");
+    const filtered = items.map((it, idx) => ({ it, idx })).filter(({ it }) => {
+      if (currentFilter === "OK" && it.status !== "OK") return false;
+      if (currentFilter === "DIV" && it.status !== "DIVERGENTE" && it.status !== "CPF_INVALIDO") return false;
+      if (currentFilter === "NONE" && it.status !== "SEM_VINCULO") return false;
+      if (q) {
+        const hay = `${it.patient_name} ${it.bank_description} ${it.note} ${it.payer_cpf_fmt}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!items.length) {
+      tb.innerHTML = '<tr><td colspan="8" class="empty">Selecione os dois arquivos acima e clique em <strong>Conciliar arquivos</strong> para revisar os lançamentos.</td></tr>';
+    } else if (!filtered.length) {
+      tb.innerHTML = '<tr><td colspan="8" class="empty">Nenhum lançamento corresponde a este filtro.</td></tr>';
+    } else {
+      tb.innerHTML = filtered.map(({ it, idx }) => `
+        <tr class="${it.include ? "selected" : ""}" onclick="toggleItem(${idx})">
+          <td><input type="checkbox" ${it.include ? "checked" : ""} onclick="event.stopPropagation(); toggleItem(${idx})" /></td>
+          <td>${badgeFor(it.status)}</td>
+          <td>${it.bank_date_br}</td>
+          <td class="num">${fmtBRL(it.bank_amount)}</td>
+          <td style="font-weight:600">${it.patient_name || "—"}</td>
+          <td style="font-variant-numeric:tabular-nums">${it.payer_cpf_fmt || "—"}</td>
+          <td style="color:#64748b">${(it.bank_description || "").slice(0, 38)}</td>
+          <td style="color:#475569;font-size:12px">${it.note || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    let sel = 0, total = 0;
+    for (const it of items) {
+      if (it.include) { sel++; total += Number(it.bank_amount || 0); }
+    }
+    document.getElementById("exp-count").textContent = sel;
+    document.getElementById("exp-total").textContent = fmtBRL(total);
+    const badge = document.getElementById("nav-conc-badge");
+    if (items.length) { badge.style.display = "inline-block"; badge.textContent = items.length; }
+    else { badge.style.display = "none"; }
+  }
+  function toggleItem(idx) { items[idx].include = !items[idx].include; renderItems(); }
+  function selectOnlyOk() { items.forEach(it => it.include = it.status === "OK"); renderItems(); }
+  function clearSelection() { items.forEach(it => it.include = false); renderItems(); }
+
+  async function init() {
+    const cfg = await window.pywebview.api.get_config();
+    document.getElementById("prof-name").value = cfg.name || "";
+    document.getElementById("prof-cpf").value = cfg.cpf || "";
+    document.getElementById("prof-crp").value = cfg.crp || "";
+    updateProfBanner();
+    loadAnalytics();
+    loadHistory();
+  }
+  async function saveProf() {
+    const name = document.getElementById("prof-name").value;
+    const cpf = document.getElementById("prof-cpf").value;
+    const crp = document.getElementById("prof-crp").value;
+    await window.pywebview.api.save_prof(cpf, crp, name);
+    updateProfBanner();
+    toast("Informações salvas localmente!");
+  }
+  async function pickSheet() {
+    const name = await window.pywebview.api.pick_sheet();
+    if (name) {
+      document.getElementById("sheet-name").textContent = name;
+      document.getElementById("dz-sheet").classList.add("loaded");
+    }
+  }
+  async function pickBank() {
+    const name = await window.pywebview.api.pick_bank();
+    if (name) {
+      document.getElementById("bank-name").textContent = name;
+      document.getElementById("dz-bank").classList.add("loaded");
+    }
+  }
+  async function openGuide() {
+    const res = await window.pywebview.api.open_guide();
+    if (res && res.error) toast(res.error, true);
+    else toast("Abrindo Guia Receita Saúde (PDF)…");
+  }
+  async function runReconcile() {
+    const res = await window.pywebview.api.run_reconcile();
+    if (res.error) { toast(res.error, true); return; }
+    items = res.items || [];
+    renderItems();
+    toast(`Conciliado: ${items.length} entrada(s) encontrada(s)!`);
+  }
+  async function exportCsv() {
+    const cpf = document.getElementById("prof-cpf").value;
+    const crp = document.getElementById("prof-crp").value;
+    const res = await window.pywebview.api.export_csv(items, cpf, crp);
+    if (res.error) { toast(res.error, true); return; }
+    if (res.cancelled) return;
+    toast(`${res.count} recibo(s) exportado(s) e salvo(s) no Histórico!`);
+    loadHistory();
+    loadAnalytics();
+  }
+  function renderHistory() {
+    const q = (document.getElementById("hist-search").value || "").toLowerCase().trim();
+    const filtered = q
+      ? historyRows.filter(r => `${r.patient_name} ${r.cpf_fmt}`.toLowerCase().includes(q))
+      : historyRows;
+    document.getElementById("hist-count").textContent = `${filtered.length} registro(s)`;
+    const tb = document.getElementById("hist-body");
+    if (!filtered.length) {
+      tb.innerHTML = '<tr><td colspan="5" class="empty">Nenhum recibo encontrado.</td></tr>';
+      return;
+    }
+    tb.innerHTML = filtered.map(r => `
+      <tr>
+        <td>${r.date_br}</td>
+        <td style="font-weight:600">${r.patient_name}</td>
+        <td style="font-variant-numeric:tabular-nums">${r.cpf_fmt}</td>
+        <td class="num">${fmtBRL(r.bank_amount)}</td>
+        <td style="color:#64748b;font-size:12px">${r.exported_at}</td>
+      </tr>
+    `).join("");
+  }
+  async function loadHistory() {
+    historyRows = await window.pywebview.api.get_history();
+    renderHistory();
+  }
+  async function loadAnalytics() {
+    const data = await window.pywebview.api.get_analytics();
+    document.getElementById("an-rev").textContent = fmtBRL(data.total_revenue);
+    document.getElementById("an-rec").textContent = data.total_receipts;
+    document.getElementById("an-tkt").textContent = fmtBRL(data.avg_ticket);
+    document.getElementById("an-pat").textContent = data.total_patients;
+    const area = document.getElementById("chart-area");
+    if (!data.monthly || !data.monthly.length) {
+      area.innerHTML = '<div class="empty" style="width:100%">Exporte seu primeiro lote para visualizar o gráfico mensal.</div>';
+      return;
+    }
+    const maxVal = Math.max(...data.monthly.map(m => m.total), 1);
+    area.innerHTML = data.monthly.map(m => {
+      const h = Math.max(Math.round((m.total / maxVal) * 185), 10);
+      return `
+        <div class="bar-col">
+          <div class="bar-val">${fmtBRL(m.total)}</div>
+          <div class="bar" style="height:${h}px"></div>
+          <div class="bar-lbl">${m.month}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.addEventListener("pywebviewready", init);
+</script>
+</body>
+</html>

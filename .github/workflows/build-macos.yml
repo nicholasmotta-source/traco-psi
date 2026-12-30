@@ -1,0 +1,46 @@
+name: Build Receita Saúde Offline (macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "desktop-receita-saude/**"
+      - ".github/workflows/build-macos.yml"
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop-receita-saude
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: |
+          pip install --upgrade pip
+          pip install pyinstaller pywebview openpyxl pillow reportlab
+
+      - name: Gerar aplicativo macOS (.app)
+        run: |
+          pyinstaller --noconfirm --windowed \
+            --name "Traco-Psi-Receita-Saude" \
+            --add-data "ui:ui" \
+            --add-data "Guia_Receita_Saude_Traco_Psi.pdf:." \
+            app_webview.py
+
+      - name: Compactar em .zip
+        run: |
+          cd dist
+          zip -r Traco-Psi-Receita-Saude-macOS.zip "Traco-Psi-Receita-Saude.app"
+
+      - name: Publicar artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: Traco-Psi-Receita-Saude-macOS
+          path: desktop-receita-saude/dist/Traco-Psi-Receita-Saude-macOS.zip
