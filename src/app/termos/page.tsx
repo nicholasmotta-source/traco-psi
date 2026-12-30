@@ -184,9 +184,10 @@ export default function TermosPage() {
               O código-fonte, a marca, a identidade visual e a interface
               pertencem ao <strong>Traço Psi</strong>. Os dados clínicos,
               cadastrais e financeiros inseridos pertencem exclusivamente ao(à)
-              profissional e aos respectivos titulares, com exportação sempre
-              liberada. Estes termos são regidos pela legislação brasileira,
-              elegendo-se o foro da comarca de{" "}
+              profissional e aos respectivos titulares, com exportação liberada
+              enquanto a conta estiver ativa ou durante o período de carência
+              pós-cancelamento. Estes termos são regidos pela legislação
+              brasileira, elegendo-se o foro da comarca de{" "}
               <strong>Santa Maria / RS</strong>, ressalvado o foro do domicílio
               do consumidor quando aplicável.
             </p>
@@ -206,7 +207,7 @@ export default function TermosPage() {
 
           <section className="rounded-2xl border border-areia-border bg-slate-50/70 p-4 text-xs text-slate-700">
             <h2 className="text-sm font-semibold text-slate-900">
-              Identificação do fornecedor e suporte
+              10. Identificação do fornecedor e suporte
             </h2>
             <p className="mt-1.5">
               <strong>Responsável legal:</strong> 53.025.166 NICHOLAS DA MOTTA

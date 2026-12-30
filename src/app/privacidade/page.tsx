@@ -41,12 +41,22 @@ export default function PrivacidadePage() {
               1. Papéis na LGPD (Controlador vs. Operador)
             </h2>
             <p className="mt-1">
-              O(a) psicólogo(a) usuário(a) da plataforma é o(a){" "}
-              <strong>Controlador(a)</strong> dos dados dos pacientes — decide o
+              <strong>Para os dados dos pacientes inseridos na plataforma:</strong>{" "}
+              o(a) psicólogo(a) é o(a) <strong>Controlador(a)</strong> (decide o
               que registra, exporta e apaga, bem como a base legal e o
-              consentimento. O <strong>Traço Psi</strong> atua exclusivamente como{" "}
-              <strong>Operador</strong>, fornecendo a infraestrutura segura de
-              armazenamento e organização.
+              consentimento), e o <strong>Traço Psi</strong> atua exclusivamente
+              como <strong>Operador</strong>, fornecendo a infraestrutura segura
+              de armazenamento e organização.
+            </p>
+            <p className="mt-2">
+              <strong>
+                Para os dados cadastrais e de cobrança da própria conta
+                profissional
+              </strong>{" "}
+              (nome, e-mail, CRP, CPF, chave Pix e faturamento): o{" "}
+              <strong>Traço Psi</strong> atua como <strong>Controlador</strong>,
+              responsável pela gestão da conta, suporte e comunicações do
+              serviço.
             </p>
           </section>
 
@@ -204,6 +214,15 @@ export default function PrivacidadePage() {
                 por e-mail.
               </li>
             </ul>
+            <p className="mt-2">
+              <strong>Pedidos diretos de pacientes (art. 18 da LGPD):</strong>{" "}
+              os direitos de confirmação, acesso, correção ou exclusão referentes
+              a dados de pacientes devem ser exercidos diretamente junto ao(à)
+              psicólogo(a) responsável (Controlador(a)). Caso um paciente envie
+              solicitação diretamente ao Traço Psi, ela será redirecionada ao(à)
+              profissional — não realizamos exclusão unilateral de prontuários,
+              inclusive em respeito ao dever legal de guarda de 5 anos do CFP.
+            </p>
           </section>
 
           <section>
