@@ -7,8 +7,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   List,
   MapPin,
+  MessageCircle,
   Pencil,
   Plus,
   Trash2,
@@ -16,8 +18,10 @@ import {
 } from "lucide-react";
 import { AppData, Frequency, Modality, RecurringSlot } from "@/lib/types";
 import { SharedOccupancySlot } from "@/lib/roomSharing";
+import { downloadCalendarIcs } from "@/lib/ics";
 import {
   buildGoogleCalendarUrl,
+  buildWhatsAppUrl,
   DAY_NAMES,
   DAY_SHORT,
   formatName,
@@ -178,6 +182,17 @@ export function ScheduleView({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <a
+            href={buildWhatsAppUrl(buildFreeSlotsMessage())}
+            target="_blank"
+            rel="noreferrer"
+            title="Enviar lista de horários livres pelo WhatsApp"
+            className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm hover:bg-emerald-100 sm:text-sm"
+          >
+            <MessageCircle className="h-4 w-4 text-emerald-600" />
+            Horários no WhatsApp
+          </a>
+
           <button
             onClick={() =>
               onCopyText(
@@ -185,10 +200,20 @@ export function ScheduleView({
                 "Lista de horários livres copiada!"
               )
             }
+            title="Copiar lista de horários livres"
             className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 sm:text-sm"
           >
             <Copy className="h-4 w-4 text-slate-500" />
-            Horários livres
+            Copiar livres
+          </button>
+
+          <button
+            onClick={() => downloadCalendarIcs(data)}
+            title="Baixar agenda (.ics) para Google Agenda, iPhone ou Outlook"
+            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 sm:text-sm"
+          >
+            <Download className="h-4 w-4 text-slate-500" />
+            .ics
           </button>
 
           <button

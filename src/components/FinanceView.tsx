@@ -13,6 +13,7 @@ import {
 import { AppData } from "@/lib/types";
 import { buildReceitaSaudeCsv } from "@/lib/receitaSaude";
 import {
+  buildWhatsAppUrl,
   formatCurrency,
   formatDayNumber,
   formatMonthLabel,
@@ -459,6 +460,26 @@ export function FinanceView({
 
                     {item.patient.paymentType !== "convenio" && !item.paid && (
                       <>
+                        <a
+                          href={buildWhatsAppUrl(
+                            buildBillingMessage(item),
+                            item.patient.phone
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={() =>
+                            onMarkBillingSent(
+                              item.patient.id,
+                              selectedMonth,
+                              item.total
+                            )
+                          }
+                          title="Abrir WhatsApp com cobrança + Pix e marcar como enviada"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                          {item.payment?.billingSentAt ? "Reenviar" : "Cobrar"}
+                        </a>
                         <button
                           onClick={() => {
                             onCopyText(
@@ -471,10 +492,10 @@ export function FinanceView({
                               item.total
                             );
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          title="Copiar mensagem de cobrança"
+                          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
                         >
-                          <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
-                          {item.payment?.billingSentAt ? "Reenviar" : "Cobrar"}
+                          <Copy className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() =>
@@ -538,15 +559,32 @@ export function FinanceView({
                           <span className="mr-1 text-sm font-semibold text-amber-800">
                             {formatCurrency(pay.amount, discreet)}
                           </span>
+                          <a
+                            href={buildWhatsAppUrl(msg, patient?.phone)}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() =>
+                              onMarkBillingSent(
+                                pay.patientId,
+                                pay.month,
+                                pay.amount
+                              )
+                            }
+                            title="Abrir WhatsApp com cobrança + Pix"
+                            className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                            Cobrar
+                          </a>
                           <button
                             onClick={() => {
                               onCopyText(msg, "Mensagem de cobrança copiada!");
                               onMarkBillingSent(pay.patientId, pay.month, pay.amount);
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            title="Copiar mensagem de cobrança"
+                            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
                           >
-                            <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
-                            Cobrar
+                            <Copy className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() =>

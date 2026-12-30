@@ -167,3 +167,25 @@ export function buildGoogleCalendarUrl(params: {
   if (params.location) url.searchParams.set("location", params.location);
   return url.toString();
 }
+
+/** Normaliza telefone brasileiro para wa.me (retorna null se inválido) */
+export function normalizeWhatsAppPhone(phone?: string): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  if (digits.startsWith("55") && digits.length >= 12) return digits;
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  return digits;
+}
+
+/** Gera link wa.me pronto com mensagem (com ou sem telefone) */
+export function buildWhatsAppUrl(
+  text: string,
+  phone?: string
+): string {
+  const normalized = normalizeWhatsAppPhone(phone);
+  const encoded = encodeURIComponent(text);
+  return normalized
+    ? `https://wa.me/${normalized}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
+}

@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   CheckCircle2,
   Clock,
+  Copy,
   MessageCircle,
   Video,
   MapPin,
@@ -18,6 +19,7 @@ import {
 import { AppData, Session, SessionStatus } from "@/lib/types";
 import {
   buildGoogleCalendarUrl,
+  buildWhatsAppUrl,
   formatCurrency,
   formatName,
   formatShortDate,
@@ -388,6 +390,24 @@ export function TodayView({
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
 
+                        <a
+                          href={buildWhatsAppUrl(
+                            buildReminder(session),
+                            patient?.phone
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={
+                            patient?.phone
+                              ? "Abrir WhatsApp com lembrete pronto"
+                              : "Abrir WhatsApp (paciente sem telefone cadastrado)"
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                          WhatsApp
+                        </a>
+
                         <button
                           onClick={() =>
                             onCopyText(
@@ -395,12 +415,24 @@ export function TodayView({
                               "Lembrete copiado para o WhatsApp!"
                             )
                           }
-                          title="Copiar lembrete para WhatsApp"
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                          title="Copiar lembrete"
+                          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition hover:bg-slate-50"
                         >
-                          <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
-                          Lembrar
+                          <Copy className="h-3.5 w-3.5" />
                         </button>
+
+                        {session.modality === "online" &&
+                          data.settings.onlineLink?.trim() && (
+                            <a
+                              href={data.settings.onlineLink.trim()}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Abrir sala de vídeo (Meet/Zoom)"
+                              className="inline-flex items-center justify-center rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700 transition hover:bg-amber-100"
+                            >
+                              <Video className="h-3.5 w-3.5" />
+                            </a>
+                          )}
 
                         <a
                           href={buildGoogleCalendarUrl({
@@ -469,6 +501,31 @@ export function TodayView({
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
+                        {session.modality === "online" &&
+                          data.settings.onlineLink?.trim() && (
+                            <a
+                              href={data.settings.onlineLink.trim()}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Abrir sala de vídeo (Meet/Zoom)"
+                              className="inline-flex items-center justify-center rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700 hover:bg-amber-100"
+                            >
+                              <Video className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                        <a
+                          href={buildWhatsAppUrl(
+                            buildReminder(session),
+                            patient?.phone
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Abrir WhatsApp com lembrete de amanhã"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                        >
+                          <MessageCircle className="h-3 w-3 text-emerald-600" />
+                          Lembrar
+                        </a>
                         <button
                           onClick={() =>
                             onCopyText(
@@ -476,9 +533,10 @@ export function TodayView({
                               "Lembrete de amanhã copiado!"
                             )
                           }
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          title="Copiar lembrete de amanhã"
+                          className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
                         >
-                          Lembrar
+                          <Copy className="h-3 w-3" />
                         </button>
                       </div>
                     </div>

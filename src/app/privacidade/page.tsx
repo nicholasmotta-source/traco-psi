@@ -31,21 +31,22 @@ export default function PrivacidadePage() {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
             <span>
               Este documento descreve como o <strong>Traço Psi</strong> trata dados
-              pessoais e dados sensíveis de saúde em conformidade com a Lei Geral
-              de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
+              pessoais e <strong>dados pessoais sensíveis de saúde</strong> (art.
+              5º, II e art. 11 da Lei nº 13.709/2018 — LGPD).
             </span>
           </div>
 
           <section>
             <h2 className="text-base font-semibold text-slate-900">
-              1. Papéis no tratamento de dados
+              1. Papéis na LGPD (Controlador vs. Operador)
             </h2>
             <p className="mt-1">
-              O(a) psicólogo(a) usuário(a) da plataforma atua como{" "}
-              <strong>Controlador(a)</strong> dos dados de seus pacientes (define
-              finalidade, base legal e guarda). O <strong>Traço Psi</strong> atua
-              como <strong>Operador</strong>, fornecendo a infraestrutura
-              tecnológica de armazenamento e organização.
+              O(a) psicólogo(a) usuário(a) da plataforma é o(a){" "}
+              <strong>Controlador(a)</strong> dos dados dos pacientes — decide o
+              que registra, exporta e apaga, bem como a base legal e o
+              consentimento. O <strong>Traço Psi</strong> atua exclusivamente como{" "}
+              <strong>Operador</strong>, fornecendo a infraestrutura segura de
+              armazenamento e organização.
             </p>
           </section>
 
@@ -56,69 +57,135 @@ export default function PrivacidadePage() {
             <ul className="mt-1 list-disc space-y-1 pl-5">
               <li>
                 <strong>Dados da conta profissional:</strong> nome, e-mail, CRP,
-                cidade e chave Pix configurados nos ajustes.
+                CPF (para Receita Saúde), cidade e chave Pix configurados nos
+                ajustes.
               </li>
               <li>
-                <strong>Dados dos pacientes inseridos pelo profissional:</strong>{" "}
+                <strong>
+                  Dados dos pacientes inseridos pelo profissional (inclui dados
+                  sensíveis de saúde):
+                </strong>{" "}
                 nome, contato, CPF (para recibos), data de nascimento, gênero
                 (opcional), endereço/cidade, agenda, pagamentos e registros de
-                sessão.
+                sessão/prontuário.
               </li>
               <li>
                 <strong>Sala compartilhada (opcional):</strong> apenas dia da
                 semana, horário e frequência presencial são compartilhados entre
-                profissionais vinculados — nenhum nome de paciente ou prontuário.
+                profissionais vinculados — nenhum nome de paciente, anotação ou
+                valor é exibido.
               </li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-base font-semibold text-slate-900">
-              3. Medidas de segurança adotadas
+              3. Criptografia, isolamento e acesso técnico
             </h2>
             <ul className="mt-1 list-disc space-y-1 pl-5">
-              <li>Tráfego protegido por criptografia HTTPS/TLS.</li>
               <li>
-                Isolamento estrito entre contas via Row Level Security (RLS) no
-                banco de dados.
+                <strong>Em trânsito:</strong> todo o tráfego entre seu
+                dispositivo e nossos servidores é protegido por criptografia{" "}
+                <strong>HTTPS/TLS</strong>.
               </li>
               <li>
-                Criptografia em repouso <strong>AES-256-GCM</strong> aplicada no
-                servidor aos dados do consultório antes da gravação no banco.
+                <strong>Em repouso:</strong> os dados do consultório e
+                prontuários não ficam em texto puro no banco — são gravados com
+                criptografia <strong>AES-256-GCM</strong> aplicada no servidor.
+                Por transparência: não se trata de criptografia ponta a ponta
+                (zero-knowledge), pois a chave mestra permanece protegida em
+                ambiente de servidor para permitir a exibição e sincronização dos
+                dados quando você faz login.
               </li>
               <li>
-                Proteção contra tentativas repetidas de login (aviso e bloqueio
-                temporário) e cabeçalhos HTTP de segurança.
+                <strong>Isolamento entre contas:</strong> o controle de acesso é
+                feito diretamente no banco de dados por meio de{" "}
+                <strong>Row Level Security (RLS)</strong> estrito vinculado à
+                conta autenticada.
               </li>
               <li>
-                <strong>Sem uso de IA em nuvem:</strong> prontuários e registros
-                de sessão não são enviados para modelos de inteligência artificial.
+                <strong>Acesso interno e suboperadores:</strong> utilizamos a{" "}
+                <strong>Vercel</strong> (hospedagem e funções de servidor) e o{" "}
+                <strong>Supabase</strong> (autenticação e banco de dados) como
+                suboperadores de infraestrutura. O acesso técnico administrativo ao
+                banco é restrito à manutenção de segurança, operação do serviço
+                ou solicitação expressa do(a) profissional.
+              </li>
+              <li>
+                <strong>Segurança de login:</strong> proteção contra tentativas
+                repetidas de acesso (bloqueio temporário) e cabeçalhos HTTP de
+                segurança.
               </li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-base font-semibold text-slate-900">
-              4. Direitos do titular e exclusão
+              4. Uso de IA e ditado por voz opcional
             </h2>
             <p className="mt-1">
-              O profissional pode exportar uma cópia completa dos seus dados em
-              formato <code>.json</code> a qualquer momento em{" "}
-              <strong>Ajustes → Cópia de segurança</strong> e excluir pacientes ou
-              solicitar a exclusão integral da conta pelo canal de suporte dentro
-              do aplicativo.
+              O Traço Psi <strong>não envia prontuários ou registros salvos
+              para modelos de inteligência artificial</strong> em nuvem nem os
+              utiliza para treinamento. O botão <strong>Ditar</strong> nos
+              registros de sessão é <strong>opcional</strong> e utiliza a API
+              nativa de reconhecimento de voz do próprio navegador ou aparelho
+              (serviço fornecido por <strong>Google, Apple ou Microsoft</strong>,
+              conforme o dispositivo). O Traço Psi não grava nem armazena o
+              áudio; apenas o texto retornado é salvo quando você clica em{" "}
+              <em>Salvar</em>. Se preferir não enviar áudio a terceiros, basta
+              digitar normalmente.
             </p>
           </section>
 
           <section>
             <h2 className="text-base font-semibold text-slate-900">
-              5. Retenção e sigilo profissional
+              5. Portabilidade e prazos de exclusão definitiva
+            </h2>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li>
+                <strong>Exportação a qualquer momento:</strong> você pode baixar
+                o backup completo em <code>.json</code> (em{" "}
+                <strong>Ajustes → Cópia de segurança</strong>) e também exportar
+                o prontuário de um único paciente em <strong>PDF</strong> ou{" "}
+                <strong>JSON</strong> (com opção de omitir notas privadas).
+              </li>
+              <li>
+                <strong>Exclusão a pedido (LGPD):</strong> ao solicitar a
+                exclusão integral da conta pelo canal de suporte, seus dados são
+                excluídos definitivamente da base ativa em até{" "}
+                <strong>15 dias úteis</strong> (eventuais backups automáticos da
+                infraestrutura expiram conforme o ciclo do provedor, em regra
+                entre 7 e 30 dias).
+              </li>
+              <li>
+                <strong>Assinatura cancelada ou não renovada:</strong> a conta
+                permanece em <strong>modo somente leitura</strong> por{" "}
+                <strong>90 dias</strong>, com download de backups liberado.
+                Enviamos avisos prévios por e-mail (<strong>30 dias</strong> e{" "}
+                <strong>7 dias antes</strong>) e, sem renovação, os dados são
+                excluídos definitivamente da base ativa após esse período.
+              </li>
+              <li>
+                <strong>Contas gratuitas inativas:</strong> contas sem assinatura
+                ativa e sem login por <strong>12 meses</strong> seguidos também
+                estão sujeitas à exclusão definitiva, sempre após aviso prévio
+                por e-mail.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-base font-semibold text-slate-900">
+              6. Guarda mínima de 5 anos (CFP) e backup local
             </h2>
             <p className="mt-1">
-              O cumprimento do prazo mínimo de guarda de prontuários (conforme
-              resoluções vigentes do CFP) e a obtenção de consentimento dos
-              pacientes cabem ao(à) profissional responsável. Recomendamos manter
-              backups periódicos em local seguro.
+              As normas do Conselho Federal de Psicologia (CFP) exigem a guarda
+              de prontuários por, no mínimo, <strong>5 anos</strong>. Por isso,
+              o Traço Psi facilita o download do backup local completo (
+              <code>.json</code>) e da exportação individual por paciente (PDF ou
+              JSON). Após o encerramento da conta ou término do período de
+              carência pós-cancelamento, a guarda legal pelo prazo mínimo
+              permanece sob responsabilidade exclusiva do(a) profissional.
             </p>
           </section>
         </div>

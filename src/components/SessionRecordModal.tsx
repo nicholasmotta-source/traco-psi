@@ -228,6 +228,13 @@ export function SessionRecordModal({
           </div>
         )}
 
+        <p className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600">
+          O botão <strong>Ditar</strong> é opcional e usa o reconhecimento de voz
+          nativo do seu navegador/aparelho (Google, Apple ou Microsoft). O Traço
+          Psi não grava o áudio nem envia prontuários salvos para IA. Se preferir,
+          basta digitar.
+        </p>
+
         {/* Campos essenciais com ditado individual */}
         <div className="mt-4 space-y-4">
           <div>

@@ -4,16 +4,22 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
+  Download,
   NotebookPen,
   Pencil,
   Phone,
   Mail,
   Plus,
+  Printer,
   Search,
   UserCheck,
   Save,
   Trash2,
 } from "lucide-react";
+import {
+  exportPatientRecordJson,
+  printPatientRecordPdf,
+} from "@/lib/patientExport";
 import {
   AppData,
   Frequency,
@@ -105,6 +111,7 @@ export function PatientsView({
 
   const [noteDraft, setNoteDraft] = useState<string>("");
   const [editingNoteFor, setEditingNoteFor] = useState<string | null>(null);
+  const [includePrivateNotes, setIncludePrivateNotes] = useState(false);
 
   const activeNotesValue =
     selected && editingNoteFor === selected.id
@@ -552,9 +559,51 @@ export function PatientsView({
 
               {/* Prontuário / Sessões trabalhadas */}
               <div>
-                <h4 className="mb-2 text-sm font-semibold text-slate-900">
-                  Prontuário e sessões trabalhadas ({sessionsOfSelected.length})
-                </h4>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold text-slate-900">
+                    Prontuário e sessões trabalhadas ({sessionsOfSelected.length})
+                  </h4>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-600"
+                      title="Por padrão, notas privadas ficam fora da exportação PDF (CFP)"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={includePrivateNotes}
+                        onChange={(e) => setIncludePrivateNotes(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                      />
+                      Incluir notas privadas
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printPatientRecordPdf(data, selected, includePrivateNotes)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      title="Abrir prontuário formatado para impressão / salvar em PDF"
+                    >
+                      <Printer className="h-3 w-3" />
+                      Exportar PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        exportPatientRecordJson(
+                          data,
+                          selected,
+                          includePrivateNotes
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      title="Baixar prontuário e histórico apenas deste paciente em JSON"
+                    >
+                      <Download className="h-3 w-3" />
+                      JSON
+                    </button>
+                  </div>
+                </div>
                 {sessionsOfSelected.length === 0 ? (
                   <p className="text-xs text-slate-500">
                     Nenhuma sessão registrada ainda.
