@@ -47,7 +47,7 @@ interface PatientsViewProps {
   discreet: boolean;
   selectedPatientId: string | null;
   onSelectPatient: (id: string | null) => void;
-  onSavePatient: (patient: Patient) => void;
+  onSavePatient: (patient: Patient, initialSlot?: RecurringSlot) => void;
   onDeletePatient: (id: string) => void;
   onOpenRecordSession: (session: Session) => void;
   onSaveSlot?: (slot: RecurringSlot) => void;
@@ -211,6 +211,7 @@ export function PatientsView({
       profession: formProfession.trim() || undefined,
       howFound: formHowFound.trim() || undefined,
       guardianName: formGuardian.trim() || undefined,
+      guardianCpf: formGuardianCpf.trim() || undefined,
       fee: Number(formFee) || data.settings.defaultFee,
       paymentType: formPaymentType,
       billingMode: formBillingMode,
@@ -218,18 +219,18 @@ export function PatientsView({
       startDate: toISODate(new Date()),
       notes: formNotes.trim(),
     };
-    onSavePatient(created);
-    if (formSlotEnabled && onSaveSlot) {
-      onSaveSlot({
-        id: generateId("slot"),
-        patientId: created.id,
-        dayOfWeek: formSlotDay,
-        time: formSlotTime,
-        modality: formSlotModality,
-        frequency: formSlotFreq,
-        startDate: toISODate(new Date()),
-      });
-    }
+    const initialSlot: RecurringSlot | undefined = formSlotEnabled
+      ? {
+          id: generateId("slot"),
+          patientId: created.id,
+          dayOfWeek: formSlotDay,
+          time: formSlotTime,
+          modality: formSlotModality,
+          frequency: formSlotFreq,
+          startDate: toISODate(new Date()),
+        }
+      : undefined;
+    onSavePatient(created, initialSlot);
     onSelectPatient(created.id);
     setShowNewModal(false);
     setFormName("");

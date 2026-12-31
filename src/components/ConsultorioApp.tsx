@@ -492,14 +492,21 @@ export function ConsultorioApp() {
     );
   };
 
-  const handleSavePatient = (patient: Patient) => {
+  const handleSavePatient = (patient: Patient, initialSlot?: RecurringSlot) => {
     const exists = data.patients.some((p) => p.id === patient.id);
     const patients = exists
       ? data.patients.map((p) => (p.id === patient.id ? patient : p))
       : [patient, ...data.patients];
+    const recurringSlots = initialSlot
+      ? [...data.recurringSlots, initialSlot]
+      : data.recurringSlots;
     updateData(
-      { ...data, patients },
-      exists ? "Dados salvos!" : `${data.settings.clientTerm} cadastrado!`,
+      { ...data, patients, recurringSlots },
+      exists
+        ? "Dados salvos!"
+        : initialSlot
+          ? `${data.settings.clientTerm} cadastrado com horário fixo!`
+          : `${data.settings.clientTerm} cadastrado!`,
       true
     );
   };

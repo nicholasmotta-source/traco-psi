@@ -23,6 +23,7 @@ import {
   formatCurrency,
   formatName,
   formatShortDate,
+  getMonthKey,
   pluralize,
   toISODate,
 } from "@/lib/utils";
@@ -77,7 +78,58 @@ export function TodayView({
     .sort((a, b) => a.time.localeCompare(b.time));
 
   const pendingPayments = data.payments.filter((p) => p.status === "pendente");
-  const totalPending = pendingPayments.reduce((acc, p) => acc + p.amount, 0);
+  const currentMonthKey = todayISO.slice(0, 7);
+
+  // Alinhado com FinanceView: soma também sessões cobráveis do mês sem pagamento marcado como pago
+  const pendingFromSessions = data.patients
+    .map((patient) => {
+      if (patient.paymentType === "convenio") return null;
+      const hasPaidRecord = data.payments.some(
+        (p) =>
+          p.patientId === patient.id &&
+          p.month === currentMonthKey &&
+          p.status === "pago"
+      );
+      if (hasPaidRecord) return null;
+      const hasPendingRecord = pendingPayments.some(
+        (p) => p.patientId === patient.id && p.month === currentMonthKey
+      );
+      if (hasPendingRecord) return null;
+      const unpaidSessions = data.sessions.filter(
+        (s) =>
+          s.patientId === patient.id &&
+          getMonthKey(s.date) === currentMonthKey &&
+          (s.status === "realizada" || s.status === "falta_cobrada") &&
+          !s.paid
+      );
+      if (unpaidSessions.length === 0) return null;
+      const amount = unpaidSessions.reduce(
+        (acc, s) => acc + s.priceSnapshot,
+        0
+      );
+      return {
+        id: `session_due_${patient.id}_${currentMonthKey}`,
+        patientId: patient.id,
+        month: currentMonthKey,
+        amount,
+        description: `${pluralize(unpaidSessions.length, "sessão", "sessões")} em ${currentMonthKey}`,
+        paidAt: undefined as string | undefined,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  const openReceivables = [
+    ...pendingPayments.map((p) => ({
+      id: p.id,
+      patientId: p.patientId,
+      month: p.month,
+      amount: p.amount,
+      description: p.description,
+      paidAt: p.paidAt,
+    })),
+    ...pendingFromSessions,
+  ];
+  const totalPending = openReceivables.reduce((acc, p) => acc + p.amount, 0);
 
   const pendingReceipts = data.payments.filter(
     (p) => p.status === "pago" && p.receiptStatus === "pendente"
@@ -232,7 +284,7 @@ export function TodayView({
           </p>
           <p className="mt-0.5 text-xs text-slate-600">
             {pluralize(
-              pendingPayments.length,
+              openReceivables.length,
               "cobrança pendente",
               "cobranças pendentes"
             )}
@@ -554,14 +606,14 @@ export function TodayView({
               <AlertCircle className="h-4 w-4 text-amber-600" />
               Pagamentos em aberto
             </h3>
-            {pendingPayments.length === 0 ? (
+            {openReceivables.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-brand-700">
                 <CheckCircle2 className="h-4 w-4" />
                 Tudo em dia por aqui!
               </p>
             ) : (
               <div className="space-y-2.5">
-                {pendingPayments.map((pay) => {
+                {openReceivables.map((pay) => {
                   const patient = patientMap.get(pay.patientId);
                   return (
                     <div
