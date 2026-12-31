@@ -295,9 +295,9 @@ export function TodayView({
                           : "border-slate-200 bg-white"
                     }`}
                   >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3">
                       <div className="flex items-start gap-3">
-                        <div className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-center">
+                        <div className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1.5 text-center">
                           <span className="block text-sm font-semibold text-slate-900">
                             {session.time}
                           </span>
@@ -316,14 +316,14 @@ export function TodayView({
                           </span>
                         </div>
 
-                        <div>
-                          <button
-                            onClick={() => onSelectPatient(session.patientId)}
-                            className="text-left text-sm font-semibold text-slate-900 hover:text-brand-700 hover:underline"
-                          >
-                            {formatName(patient?.name || "Paciente", discreet)}
-                          </button>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              onClick={() => onSelectPatient(session.patientId)}
+                              className="text-left text-sm font-semibold text-slate-900 hover:text-brand-700 hover:underline"
+                            >
+                              {formatName(patient?.name || "Paciente", discreet)}
+                            </button>
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 isDone
@@ -335,12 +335,15 @@ export function TodayView({
                             >
                               {STATUS_LABEL[session.status]}
                             </span>
-                            {session.quickNote && !discreet && (
-                              <span className="text-xs text-slate-500">
-                                {session.quickNote}
-                              </span>
-                            )}
                           </div>
+                          {session.quickNote && !discreet && (
+                            <p
+                              title={session.quickNote}
+                              className="mt-1 line-clamp-2 break-words text-xs leading-relaxed text-slate-500"
+                            >
+                              {session.quickNote}
+                            </p>
+                          )}
                           {(() => {
                             const lastFollowUp = getLastFollowUp(
                               session.patientId,
@@ -348,7 +351,7 @@ export function TodayView({
                             );
                             if (!lastFollowUp || discreet) return null;
                             return (
-                              <p className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900">
+                              <p className="mt-1.5 break-words rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900">
                                 <strong>Retomar:</strong> {lastFollowUp}
                               </p>
                             );
@@ -356,7 +359,7 @@ export function TodayView({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
                         <button
                           onClick={() => onOpenRecordSession(session)}
                           className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
