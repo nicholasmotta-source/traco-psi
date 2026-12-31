@@ -621,7 +621,7 @@ export function ScheduleView({
                   {partnerBlocks.map((b) => (
                     <div
                       key={b.id}
-                      className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium text-slate-600"
+                      className="rounded-xl border border-dashed border-slate-400 border-l-4 border-l-slate-500 bg-slate-200/80 px-3 py-2 text-xs font-semibold text-slate-800"
                     >
                       Sala ocupada · Colega ({b.frequency})
                     </div>
@@ -632,10 +632,10 @@ export function ScheduleView({
                     return (
                       <div
                         key={slot.id}
-                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                        className={`flex items-center justify-between gap-2 rounded-xl border border-l-4 px-3 py-2 text-xs ${
                           isOnline
-                            ? "border-amber-200 bg-amber-50 text-amber-950"
-                            : "border-emerald-200 bg-emerald-50 text-emerald-950"
+                            ? "border-amber-300 border-l-amber-500 bg-amber-100/80 text-amber-950"
+                            : "border-emerald-300 border-l-emerald-600 bg-emerald-100/80 text-emerald-950"
                         }`}
                       >
                         <button
@@ -726,10 +726,10 @@ export function ScheduleView({
                         {partnerBlocks.map((b) => (
                           <div
                             key={b.id}
-                            className="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-[11px] font-medium text-slate-600"
+                            className="rounded-lg border border-dashed border-slate-400 border-l-4 border-l-slate-500 bg-slate-200/80 px-2 py-1.5 text-[11px] font-semibold text-slate-800"
                           >
                             Sala ocupada
-                            <span className="block text-[10px] font-normal text-slate-400">
+                            <span className="block text-[10px] font-medium text-slate-600">
                               Colega ({b.frequency})
                             </span>
                           </div>
@@ -740,10 +740,10 @@ export function ScheduleView({
                           return (
                             <div
                               key={slot.id}
-                              className={`group relative rounded-lg border p-2 text-xs transition ${
+                              className={`group relative rounded-lg border border-l-4 p-2 text-xs transition ${
                                 isOnline
-                                  ? "border-amber-200 bg-amber-50/90 text-amber-950"
-                                  : "border-brand-200 bg-brand-50/80 text-brand-950"
+                                  ? "border-amber-300 border-l-amber-500 bg-amber-100/80 text-amber-950"
+                                  : "border-emerald-300 border-l-emerald-600 bg-emerald-100/80 text-emerald-950"
                               }`}
                             >
                               <button
@@ -755,11 +755,11 @@ export function ScheduleView({
                                   discreet
                                 )}
                               </button>
-                              <div className="mt-1 flex items-center gap-1.5 text-[10px] opacity-80">
+                              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-medium opacity-90">
                                 {isOnline ? (
-                                  <Video className="h-3 w-3 text-amber-600" />
+                                  <Video className="h-3 w-3 text-amber-700" />
                                 ) : (
-                                  <MapPin className="h-3 w-3 text-brand-600" />
+                                  <MapPin className="h-3 w-3 text-emerald-700" />
                                 )}
                                 <span>
                                   {slot.frequency === "quinzenal"
