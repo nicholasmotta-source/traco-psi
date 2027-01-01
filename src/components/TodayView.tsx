@@ -12,7 +12,6 @@ import {
   Plus,
   CalendarDays,
   Wallet,
-  FileText,
   NotebookPen,
   Pencil,
 } from "lucide-react";
@@ -131,10 +130,6 @@ export function TodayView({
   ];
   const totalPending = openReceivables.reduce((acc, p) => acc + p.amount, 0);
 
-  const pendingReceipts = data.payments.filter(
-    (p) => p.status === "pago" && p.receiptStatus === "pendente"
-  );
-
   const completedToday = todaySessions.filter(
     (s) => s.status === "realizada"
   ).length;
@@ -235,7 +230,7 @@ export function TodayView({
       </div>
 
       {/* KPIs na paleta oficial Traço Psi */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-3xl border border-salvia-200 bg-salvia-50 p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-salvia-700">Sessões hoje</p>
@@ -271,7 +266,7 @@ export function TodayView({
 
         <button
           onClick={() => onGoToTab("financeiro")}
-          className="rounded-3xl border border-terracota-200 bg-terracota-50 p-4 text-left shadow-sm transition hover:shadow-md"
+          className="col-span-2 rounded-3xl border border-terracota-200 bg-terracota-50 p-4 text-left shadow-sm transition hover:shadow-md sm:col-span-1"
         >
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-terracota-700">A receber</p>
@@ -289,22 +284,6 @@ export function TodayView({
               "cobranças pendentes"
             )}
           </p>
-        </button>
-
-        <button
-          onClick={() => onGoToTab("financeiro")}
-          className="rounded-3xl border border-areia-border bg-areia-soft p-4 text-left shadow-sm transition hover:shadow-md"
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-petroleo-600">Recibos</p>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-areia text-petroleo-600">
-              <FileText className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-petroleo-600">
-            {pendingReceipts.length}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-600">Receita Saúde</p>
         </button>
       </div>
 
