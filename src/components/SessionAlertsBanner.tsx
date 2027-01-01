@@ -40,6 +40,7 @@ export function SessionAlertsBanner({
   onUpdateSessionStatus,
 }: SessionAlertsBannerProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [showAllOverdue, setShowAllOverdue] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export function SessionAlertsBanner({
     const ov: Session[] = [];
 
     for (const s of data.sessions) {
-      if (s.status !== "agendada") continue;
+      if (s.status !== "agendada" && s.status !== "confirmada") continue;
       if (s.date > todayISO) continue;
       const startMs = new Date(`${s.date}T${s.time}:00`).getTime();
       if (Number.isNaN(startMs)) continue;
@@ -171,7 +172,7 @@ export function SessionAlertsBanner({
               : `${overdue.length} sessões passaram do horário sem baixa`}
           </div>
           <div className="space-y-2">
-            {overdue.slice(0, 5).map((s) => {
+            {(showAllOverdue ? overdue : overdue.slice(0, 5)).map((s) => {
               const name = formatName(
                 patientMap.get(s.patientId)?.name || "Paciente",
                 discreet
@@ -185,7 +186,7 @@ export function SessionAlertsBanner({
                     <strong>{name}</strong> · {s.date.slice(8, 10)}/
                     {s.date.slice(5, 7)} às {s.time}
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     <button
                       onClick={() => onUpdateSessionStatus(s.id, "realizada")}
                       className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 font-semibold text-white hover:bg-brand-700"
@@ -195,14 +196,39 @@ export function SessionAlertsBanner({
                     </button>
                     <button
                       onClick={() => onUpdateSessionStatus(s.id, "falta_avisada")}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                      className={`rounded-lg border px-2.5 py-1 font-medium ${
+                        !data.settings.chargeNoShow
+                          ? "border-amber-300 bg-amber-100/70 text-amber-900 hover:bg-amber-100"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
                     >
-                      Falta
+                      Falta avisada
+                    </button>
+                    <button
+                      onClick={() => onUpdateSessionStatus(s.id, "falta_cobrada")}
+                      className={`rounded-lg border px-2.5 py-1 font-medium ${
+                        data.settings.chargeNoShow
+                          ? "border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      Falta cobrada
                     </button>
                   </div>
                 </div>
               );
             })}
+            {overdue.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllOverdue((prev) => !prev)}
+                className="w-full rounded-xl border border-amber-200 bg-white/70 px-3 py-1.5 text-center text-xs font-semibold text-amber-900 transition hover:bg-white"
+              >
+                {showAllOverdue
+                  ? "Mostrar menos"
+                  : `Ver mais ${overdue.length - 5} sessão(ões) sem baixa (${overdue.length} no total)`}
+              </button>
+            )}
           </div>
         </div>
       )}

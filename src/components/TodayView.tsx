@@ -42,6 +42,7 @@ interface TodayViewProps {
 
 const STATUS_LABEL: Record<SessionStatus, string> = {
   agendada: "Agendada",
+  confirmada: "Confirmada",
   realizada: "Realizada",
   falta_avisada: "Falta avisada",
   falta_cobrada: "Falta cobrada",
@@ -77,45 +78,51 @@ export function TodayView({
     .sort((a, b) => a.time.localeCompare(b.time));
 
   const pendingPayments = data.payments.filter((p) => p.status === "pendente");
-  const currentMonthKey = todayISO.slice(0, 7);
 
-  // Alinhado com FinanceView: soma também sessões cobráveis do mês sem pagamento marcado como pago
-  const pendingFromSessions = data.patients
-    .map((patient) => {
-      if (patient.paymentType === "convenio") return null;
-      const hasPaidRecord = data.payments.some(
-        (p) =>
-          p.patientId === patient.id &&
-          p.month === currentMonthKey &&
-          p.status === "pago"
-      );
-      if (hasPaidRecord) return null;
-      const hasPendingRecord = pendingPayments.some(
-        (p) => p.patientId === patient.id && p.month === currentMonthKey
-      );
-      if (hasPendingRecord) return null;
-      const unpaidSessions = data.sessions.filter(
-        (s) =>
-          s.patientId === patient.id &&
-          getMonthKey(s.date) === currentMonthKey &&
-          (s.status === "realizada" || s.status === "falta_cobrada") &&
-          !s.paid
-      );
-      if (unpaidSessions.length === 0) return null;
-      const amount = unpaidSessions.reduce(
-        (acc, s) => acc + s.priceSnapshot,
-        0
-      );
-      return {
-        id: `session_due_${patient.id}_${currentMonthKey}`,
-        patientId: patient.id,
-        month: currentMonthKey,
-        amount,
-        description: `${pluralize(unpaidSessions.length, "sessão", "sessões")} em ${currentMonthKey}`,
-        paidAt: undefined as string | undefined,
-      };
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null);
+  // Soma sessões cobráveis em aberto de TODOS os meses (não apenas o mês atual)
+  const paidKeys = new Set(
+    data.payments
+      .filter((p) => p.status === "pago")
+      .map((p) => `${p.patientId}__${p.month}`)
+  );
+  const pendingKeys = new Set(
+    pendingPayments.map((p) => `${p.patientId}__${p.month}`)
+  );
+  const unpaidByPatientMonth = new Map<
+    string,
+    { patientId: string; month: string; amount: number; count: number }
+  >();
+  for (const s of data.sessions) {
+    if (s.status !== "realizada" && s.status !== "falta_cobrada") continue;
+    if (s.paid) continue;
+    const patient = patientMap.get(s.patientId);
+    if (!patient || patient.paymentType === "convenio") continue;
+    const month = getMonthKey(s.date);
+    const key = `${s.patientId}__${month}`;
+    if (paidKeys.has(key) || pendingKeys.has(key)) continue;
+    const existing = unpaidByPatientMonth.get(key);
+    if (existing) {
+      existing.amount += s.priceSnapshot;
+      existing.count += 1;
+    } else {
+      unpaidByPatientMonth.set(key, {
+        patientId: s.patientId,
+        month,
+        amount: s.priceSnapshot,
+        count: 1,
+      });
+    }
+  }
+  const pendingFromSessions = Array.from(unpaidByPatientMonth.values())
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .map((item) => ({
+      id: `session_due_${item.patientId}_${item.month}`,
+      patientId: item.patientId,
+      month: item.month,
+      amount: item.amount,
+      description: `${pluralize(item.count, "sessão", "sessões")} em ${item.month}`,
+      paidAt: undefined as string | undefined,
+    }));
 
   const openReceivables = [
     ...pendingPayments.map((p) => ({
@@ -138,7 +145,9 @@ export function TodayView({
       ? 0
       : Math.round((completedToday / todaySessions.length) * 100);
 
-  const nextSession = todaySessions.find((s) => s.status === "agendada");
+  const nextSession = todaySessions.find(
+    (s) => s.status === "agendada" || s.status === "confirmada"
+  );
   const formattedDate = today.toLocaleDateString("pt-BR", {
     weekday: "long",
     day: "numeric",
@@ -312,6 +321,7 @@ export function TodayView({
               {todaySessions.map((session) => {
                 const patient = patientMap.get(session.patientId);
                 const isDone = session.status === "realizada";
+                const isConfirmed = session.status === "confirmada";
                 const isNoShow =
                   session.status === "falta_cobrada" ||
                   session.status === "falta_avisada";
@@ -359,9 +369,11 @@ export function TodayView({
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 isDone
                                   ? "bg-brand-100 text-brand-700"
-                                  : isNoShow
-                                    ? "bg-amber-100 text-amber-800"
-                                    : "bg-slate-100 text-slate-600"
+                                  : isConfirmed
+                                    ? "bg-sky-100 text-sky-800"
+                                    : isNoShow
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-slate-100 text-slate-600"
                               }`}
                             >
                               {STATUS_LABEL[session.status]}
@@ -410,6 +422,7 @@ export function TodayView({
                           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-brand-500 focus:outline-none"
                         >
                           <option value="agendada">Agendada</option>
+                          <option value="confirmada">Confirmada</option>
                           <option value="realizada">Realizada</option>
                           <option value="falta_avisada">Falta avisada</option>
                           <option value="falta_cobrada">Falta cobrada</option>

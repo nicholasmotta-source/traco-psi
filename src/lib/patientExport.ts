@@ -29,6 +29,7 @@ function slugify(value: string): string {
 
 const STATUS_LABEL: Record<Session["status"], string> = {
   agendada: "Agendada",
+  confirmada: "Confirmada",
   realizada: "Realizada",
   falta_avisada: "Falta avisada",
   falta_cobrada: "Falta cobrada",

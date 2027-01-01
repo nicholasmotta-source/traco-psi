@@ -12,10 +12,12 @@ import {
   Plus,
   Printer,
   Search,
+  Upload,
   UserCheck,
   Save,
   Trash2,
 } from "lucide-react";
+import { ImportModal } from "./ImportModal";
 import {
   exportPatientRecordJson,
   printPatientRecordPdf,
@@ -51,6 +53,7 @@ interface PatientsViewProps {
   onDeletePatient: (id: string) => void;
   onOpenRecordSession: (session: Session) => void;
   onSaveSlot?: (slot: RecurringSlot) => void;
+  onReplaceData?: (newData: AppData, message: string) => void;
 }
 
 export function PatientsView({
@@ -62,6 +65,7 @@ export function PatientsView({
   onDeletePatient,
   onOpenRecordSession,
   onSaveSlot,
+  onReplaceData,
 }: PatientsViewProps) {
   const [filter, setFilter] = useState<PatientStatus | "todos">("ativo");
   const [search, setSearch] = useState("");
@@ -87,6 +91,11 @@ export function PatientsView({
   const [formSlotTime, setFormSlotTime] = useState("15:00");
   const [formSlotModality, setFormSlotModality] = useState<Modality>("online");
   const [formSlotFreq, setFormSlotFreq] = useState<Frequency>("semanal");
+  const [formSlotStartDate, setFormSlotStartDate] = useState(() =>
+    toISODate(new Date())
+  );
+  const [formSlotEndDate, setFormSlotEndDate] = useState("");
+  const [showImport, setShowImport] = useState(false);
   const [formFee, setFormFee] = useState(String(data.settings.defaultFee));
   const [formPaymentType, setFormPaymentType] =
     useState<PaymentType>("particular");
@@ -138,6 +147,8 @@ export function PatientsView({
     setFormSlotTime("15:00");
     setFormSlotModality("online");
     setFormSlotFreq("semanal");
+    setFormSlotStartDate(toISODate(new Date()));
+    setFormSlotEndDate("");
     setFormFee(String(data.settings.defaultFee));
     setFormPaymentType("particular");
     setFormBillingMode("mensal");
@@ -227,7 +238,8 @@ export function PatientsView({
           time: formSlotTime,
           modality: formSlotModality,
           frequency: formSlotFreq,
-          startDate: toISODate(new Date()),
+          startDate: formSlotStartDate || toISODate(new Date()),
+          endDate: formSlotEndDate || undefined,
         }
       : undefined;
     onSavePatient(created, initialSlot);
@@ -251,6 +263,8 @@ export function PatientsView({
     setFormSlotTime("15:00");
     setFormSlotModality("online");
     setFormSlotFreq("semanal");
+    setFormSlotStartDate(toISODate(new Date()));
+    setFormSlotEndDate("");
     setFormNotes("");
   };
 
@@ -273,13 +287,26 @@ export function PatientsView({
           </p>
         </div>
 
-        <button
-          onClick={openNewModal}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-petroleo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-petroleo-700"
-        >
-          <Plus className="h-4 w-4" />
-          Novo {data.settings.clientTerm.toLowerCase()}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {onReplaceData && (
+            <button
+              type="button"
+              onClick={() => setShowImport(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+              title="Importar pacientes ou lançamentos de Excel, Word ou CSV"
+            >
+              <Upload className="h-4 w-4 text-slate-500" />
+              Importar
+            </button>
+          )}
+          <button
+            onClick={openNewModal}
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-petroleo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-petroleo-700"
+          >
+            <Plus className="h-4 w-4" />
+            Novo {data.settings.clientTerm.toLowerCase()}
+          </button>
+        </div>
       </div>
 
       {/* Filtros */}
@@ -987,6 +1014,28 @@ export function PatientsView({
                         <option value="online">Online</option>
                         <option value="presencial">Presencial</option>
                       </select>
+                      <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-4">
+                        <label className="text-[11px] font-medium text-slate-600">
+                          A partir de
+                          <input
+                            type="date"
+                            value={formSlotStartDate}
+                            onChange={(e) =>
+                              setFormSlotStartDate(e.target.value)
+                            }
+                            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-normal"
+                          />
+                        </label>
+                        <label className="text-[11px] font-medium text-slate-600">
+                          Até (opcional)
+                          <input
+                            type="date"
+                            value={formSlotEndDate}
+                            onChange={(e) => setFormSlotEndDate(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-normal"
+                          />
+                        </label>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1015,6 +1064,24 @@ export function PatientsView({
         </div>,
           document.body
         )}
+
+      {showImport && onReplaceData && (
+        <ImportModal
+          data={data}
+          onClose={() => setShowImport(false)}
+          onImportBoth={(patients, payments) => {
+            onReplaceData(
+              {
+                ...data,
+                patients: [...patients, ...data.patients],
+                payments: [...data.payments, ...payments],
+              },
+              `Importados ${patients.length} paciente(s) e ${payments.length} lançamento(s)!`
+            );
+            setShowImport(false);
+          }}
+        />
+      )}
     </div>
   );
 }

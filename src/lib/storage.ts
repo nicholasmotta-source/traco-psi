@@ -12,6 +12,7 @@ const VALID_PAYMENT_TYPES = new Set<PaymentType>(["particular", "convenio"]);
 const VALID_FREQUENCIES = new Set<Frequency>(["semanal", "quinzenal"]);
 const VALID_SESSION_STATUS = new Set<SessionStatus>([
   "agendada",
+  "confirmada",
   "realizada",
   "falta_avisada",
   "falta_cobrada",

@@ -4,6 +4,7 @@ export type PaymentType = "particular" | "convenio";
 export type Frequency = "semanal" | "quinzenal";
 export type SessionStatus =
   | "agendada"
+  | "confirmada"
   | "realizada"
   | "falta_avisada"
   | "falta_cobrada"
