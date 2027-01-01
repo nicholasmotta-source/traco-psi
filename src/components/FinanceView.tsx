@@ -114,9 +114,12 @@ export function FinanceView({
     }, 0);
 
   // Dados para o gráfico dos últimos 6 meses
+  const safeMonth = /^\d{4}-\d{2}$/.test(selectedMonth)
+    ? selectedMonth
+    : toISODate(new Date()).slice(0, 7);
+  const [chartYear, chartMonth] = safeMonth.split("-").map(Number);
   const chartMonths = Array.from({ length: 6 }, (_, i) => {
-    const [y, m] = selectedMonth.split("-").map(Number);
-    const d = new Date(y, m - 1 - (5 - i), 1);
+    const d = new Date(chartYear, chartMonth - 1 - (5 - i), 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const total = data.sessions
       .filter(
@@ -230,7 +233,11 @@ export function FinanceView({
           <input
             type="month"
             value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
+            onChange={(e) => {
+              if (/^\d{4}-\d{2}$/.test(e.target.value)) {
+                setSelectedMonth(e.target.value);
+              }
+            }}
             className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 sm:w-auto"
           />
           <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1 sm:inline-flex">
@@ -308,7 +315,7 @@ export function FinanceView({
               </span>
             </div>
             <div className="grid h-36 grid-cols-6 items-end gap-3">
-              {chartMonths.map((item) => {
+              {chartMonths.map((item, idx) => {
                 const heightPct = Math.max(
                   item.total > 0 ? 12 : 4,
                   Math.round((item.total / maxChartTotal) * 100)
@@ -316,7 +323,7 @@ export function FinanceView({
                 const isSelected = item.key === selectedMonth;
                 return (
                   <div
-                    key={item.key}
+                    key={`${item.key}-${idx}`}
                     className="flex h-full flex-col items-center justify-end gap-1.5"
                   >
                     <span className="text-[10px] font-medium text-slate-500">
