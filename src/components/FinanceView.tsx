@@ -65,6 +65,7 @@ export function FinanceView({
   const [receitaErrors, setReceitaErrors] = useState<string[]>([]);
   const [editingCpfFor, setEditingCpfFor] = useState<string | null>(null);
   const [cpfDraft, setCpfDraft] = useState("");
+  const [cpfInlineError, setCpfInlineError] = useState<string | null>(null);
   const profCpfDigits = (data.settings.cpf || "").replace(/\D/g, "");
   const isProfCpfValid = isValidCpf(profCpfDigits);
 
@@ -798,19 +799,28 @@ export function FinanceView({
                               !isValidCpf(beneficiaryDigits) &&
                               onQuickSavePatientCpf && (
                                 editingCpfFor === patient.id ? (
-                                  <span className="inline-flex items-center gap-1">
+                                  <span className="inline-flex flex-wrap items-center gap-1">
                                     <input
                                       value={cpfDraft}
-                                      onChange={(e) => setCpfDraft(e.target.value)}
+                                      maxLength={14}
+                                      onChange={(e) => {
+                                        setCpfDraft(e.target.value);
+                                        setCpfInlineError(null);
+                                      }}
                                       placeholder="000.000.000-00"
                                       className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs"
                                     />
                                     <button
                                       type="button"
                                       onClick={() => {
+                                        if (!isValidCpf(cpfDraft)) {
+                                          setCpfInlineError("CPF inválido");
+                                          return;
+                                        }
                                         onQuickSavePatientCpf(patient.id, cpfDraft);
                                         setEditingCpfFor(null);
                                         setCpfDraft("");
+                                        setCpfInlineError(null);
                                       }}
                                       className="rounded-lg bg-petroleo-600 px-2 py-0.5 text-[11px] font-semibold text-white"
                                     >
@@ -821,11 +831,17 @@ export function FinanceView({
                                       onClick={() => {
                                         setEditingCpfFor(null);
                                         setCpfDraft("");
+                                        setCpfInlineError(null);
                                       }}
                                       className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600"
                                     >
                                       Cancelar
                                     </button>
+                                    {cpfInlineError && (
+                                      <span className="text-[11px] font-semibold text-rose-600">
+                                        {cpfInlineError}
+                                      </span>
+                                    )}
                                   </span>
                                 ) : (
                                   <button

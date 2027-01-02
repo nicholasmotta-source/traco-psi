@@ -76,6 +76,7 @@ export function ScheduleView({
   const [frequency, setFrequency] = useState<Frequency>("semanal");
   const [startDate, setStartDate] = useState(toISODate(new Date()));
   const [endDate, setEndDate] = useState("");
+  const [slotError, setSlotError] = useState<string | null>(null);
 
   const patientMap = new Map(data.patients.map((p) => [p.id, p]));
   const workDays = data.settings.workDays.length
@@ -131,6 +132,7 @@ export function ScheduleView({
     setFrequency("semanal");
     setStartDate(toISODate(new Date()));
     setEndDate("");
+    setSlotError(null);
     setShowModal(true);
   };
 
@@ -143,12 +145,33 @@ export function ScheduleView({
     setFrequency(slot.frequency);
     setStartDate(slot.startDate || toISODate(new Date()));
     setEndDate(slot.endDate || "");
+    setSlotError(null);
     setShowModal(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!patientId) return;
+    if (startDate && endDate && endDate < startDate) {
+      setSlotError("A data final ('Até') não pode ser anterior à data inicial ('A partir de').");
+      return;
+    }
+    const conflicts = data.recurringSlots.filter(
+      (s) =>
+        s.id !== editingSlotId &&
+        s.dayOfWeek === dayOfWeek &&
+        s.time === time
+    );
+    if (conflicts.length > 0) {
+      const names = conflicts
+        .map((c) => `${patientMap.get(c.patientId)?.name || "Paciente"} (${c.frequency})`)
+        .join(", ");
+      const allowOverlap = window.confirm(
+        `Atenção: já existe atendimento fixo em ${DAY_NAMES[dayOfWeek]} às ${time} com: ${names}.\n\nDeseja salvar mesmo assim (ex.: horários quinzenais alternados)?`
+      );
+      if (!allowOverlap) return;
+    }
+    setSlotError(null);
     const payload: RecurringSlot = {
       id: editingSlotId || generateId("slot"),
       patientId,
@@ -833,6 +856,12 @@ export function ScheduleView({
             </p>
 
             <div className="mt-4 space-y-3">
+              {slotError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  {slotError}
+                </div>
+              )}
+
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">
                   {data.settings.clientTerm}

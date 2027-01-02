@@ -934,6 +934,7 @@ export function ConsultorioApp() {
               onSavePatient={handleSavePatient}
               onDeletePatient={handleDeletePatient}
               onOpenRecordSession={setRecordingSession}
+              onDeleteSession={handleDeleteSession}
               onSaveSlot={handleAddSlot}
               onReplaceData={(next, msg) => updateData(next, msg, true)}
             />

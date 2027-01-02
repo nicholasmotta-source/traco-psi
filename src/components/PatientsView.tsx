@@ -40,6 +40,7 @@ import {
   generateId,
   getAvatarColor,
   getInitials,
+  isValidCpf,
   maskCpf,
   toISODate,
 } from "@/lib/utils";
@@ -52,6 +53,7 @@ interface PatientsViewProps {
   onSavePatient: (patient: Patient, initialSlot?: RecurringSlot) => void;
   onDeletePatient: (id: string) => void;
   onOpenRecordSession: (session: Session) => void;
+  onDeleteSession?: (sessionId: string) => void;
   onSaveSlot?: (slot: RecurringSlot) => void;
   onReplaceData?: (newData: AppData, message: string) => void;
 }
@@ -64,6 +66,7 @@ export function PatientsView({
   onSavePatient,
   onDeletePatient,
   onOpenRecordSession,
+  onDeleteSession,
   onSaveSlot,
   onReplaceData,
 }: PatientsViewProps) {
@@ -95,6 +98,7 @@ export function PatientsView({
     toISODate(new Date())
   );
   const [formSlotEndDate, setFormSlotEndDate] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [formFee, setFormFee] = useState(String(data.settings.defaultFee));
   const [formPaymentType, setFormPaymentType] =
@@ -149,6 +153,7 @@ export function PatientsView({
     setFormSlotFreq("semanal");
     setFormSlotStartDate(toISODate(new Date()));
     setFormSlotEndDate("");
+    setFormError(null);
     setFormFee(String(data.settings.defaultFee));
     setFormPaymentType("particular");
     setFormBillingMode("mensal");
@@ -175,12 +180,32 @@ export function PatientsView({
     setFormPaymentType(patient.paymentType);
     setFormBillingMode(patient.billingMode || "mensal");
     setFormNotes(patient.notes || "");
+    setFormError(null);
     setShowNewModal(true);
   };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formName.trim()) return;
+    if (!formName.trim()) {
+      setFormError("Informe o nome completo.");
+      return;
+    }
+    if (formCpf.trim() && !isValidCpf(formCpf)) {
+      setFormError("CPF do paciente inválido. Confira os dígitos ou deixe em branco.");
+      return;
+    }
+    if (formGuardianCpf.trim() && !isValidCpf(formGuardianCpf)) {
+      setFormError("CPF do responsável inválido. Confira os dígitos ou deixe em branco.");
+      return;
+    }
+    const parsedFee = Number(formFee);
+    if (formFee.trim() !== "" && (!Number.isFinite(parsedFee) || parsedFee < 0)) {
+      setFormError("O valor da sessão não pode ser negativo.");
+      return;
+    }
+    const resolvedFee =
+      formFee.trim() === "" ? data.settings.defaultFee : parsedFee;
+    setFormError(null);
     if (editingPatientId) {
       const existing = data.patients.find((p) => p.id === editingPatientId);
       if (!existing) return;
@@ -199,7 +224,7 @@ export function PatientsView({
         howFound: formHowFound.trim() || undefined,
         guardianName: formGuardian.trim() || undefined,
         guardianCpf: formGuardianCpf.trim() || undefined,
-        fee: Number(formFee) || data.settings.defaultFee,
+        fee: resolvedFee,
         paymentType: formPaymentType,
         billingMode: formBillingMode,
         notes: formNotes.trim(),
@@ -207,6 +232,27 @@ export function PatientsView({
       setShowNewModal(false);
       setEditingPatientId(null);
       return;
+    }
+    if (formSlotEnabled && formSlotStartDate && formSlotEndDate && formSlotEndDate < formSlotStartDate) {
+      setFormError("No horário fixo, a data 'Até' não pode ser anterior a 'A partir de'.");
+      return;
+    }
+    if (formSlotEnabled) {
+      const conflicts = data.recurringSlots.filter(
+        (s) => s.dayOfWeek === formSlotDay && s.time === formSlotTime
+      );
+      if (conflicts.length > 0) {
+        const names = conflicts
+          .map((c) => {
+            const p = data.patients.find((item) => item.id === c.patientId);
+            return `${p?.name || "Paciente"} (${c.frequency})`;
+          })
+          .join(", ");
+        const allowOverlap = window.confirm(
+          `Atenção: já existe atendimento fixo em ${DAY_NAMES[formSlotDay]} às ${formSlotTime} com: ${names}.\n\nDeseja cadastrar mesmo assim (ex.: horários quinzenais alternados)?`
+        );
+        if (!allowOverlap) return;
+      }
     }
     const created: Patient = {
       id: generateId("p"),
@@ -223,7 +269,7 @@ export function PatientsView({
       howFound: formHowFound.trim() || undefined,
       guardianName: formGuardian.trim() || undefined,
       guardianCpf: formGuardianCpf.trim() || undefined,
-      fee: Number(formFee) || data.settings.defaultFee,
+      fee: resolvedFee,
       paymentType: formPaymentType,
       billingMode: formBillingMode,
       status: "ativo",
@@ -679,6 +725,24 @@ export function PatientsView({
                                 <NotebookPen className="h-3 w-3" />
                                 {hasRecord ? "Editar registro" : "Registrar"}
                               </button>
+                              {onDeleteSession && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        `Excluir a sessão de ${formatShortDate(s.date)} às ${s.time}?`
+                                      )
+                                    ) {
+                                      onDeleteSession(s.id);
+                                    }
+                                  }}
+                                  title="Excluir sessão"
+                                  className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white p-1 text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              )}
                             </div>
                           </div>
 
@@ -746,6 +810,11 @@ export function PatientsView({
                 ? `Editar ${data.settings.clientTerm.toLowerCase()}`
                 : `Cadastrar ${data.settings.clientTerm.toLowerCase()}`}
             </h3>
+            {formError && (
+              <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {formError}
+              </div>
+            )}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-medium text-slate-700">

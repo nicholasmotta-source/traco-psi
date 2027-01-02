@@ -272,6 +272,7 @@ export function SettingsModal({
               </label>
               <input
                 value={form.cpf || ""}
+                maxLength={14}
                 onChange={(e) => setForm({ ...form, cpf: e.target.value })}
                 placeholder="000.000.000-00"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
@@ -308,6 +309,7 @@ export function SettingsModal({
               <input
                 type="number"
                 min={0}
+                max={10000}
                 step="10"
                 value={form.defaultFee}
                 onChange={(e) =>
