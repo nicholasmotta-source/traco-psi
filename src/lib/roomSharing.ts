@@ -19,6 +19,7 @@ export interface SharedOccupancySlot {
   day_of_week: number;
   time: string;
   frequency: "semanal" | "quinzenal";
+  owner_name?: string | null;
   owner_label?: string;
 }
 
@@ -87,10 +88,11 @@ export async function removeRoomShare(shareId: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Publica apenas horários presenciais (dia, hora e frequência — sem nenhum dado de paciente). */
+/** Publica apenas horários presenciais (dia, hora, frequência e nome da profissional — sem nenhum dado de paciente). */
 export async function syncMyRoomOccupancy(
   userId: string,
-  recurringSlots: RecurringSlot[]
+  recurringSlots: RecurringSlot[],
+  ownerName?: string
 ): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
@@ -103,30 +105,52 @@ export async function syncMyRoomOccupancy(
 
   if (presencialSlots.length === 0) return;
 
-  const rows = presencialSlots.map((s) => ({
+  const cleanName = ownerName?.trim() || null;
+  const rowsWithName = presencialSlots.map((s) => ({
     owner_id: userId,
     day_of_week: s.dayOfWeek,
     time: s.time,
     frequency: s.frequency,
+    owner_name: cleanName,
   }));
 
-  await client.from("psico_room_occupancy").insert(rows);
+  const { error } = await client
+    .from("psico_room_occupancy")
+    .insert(rowsWithName);
+
+  // Compatibilidade caso a coluna owner_name ainda não exista no Supabase
+  if (error && /owner_name/i.test(error.message)) {
+    const baseRows = presencialSlots.map((s) => ({
+      owner_id: userId,
+      day_of_week: s.dayOfWeek,
+      time: s.time,
+      frequency: s.frequency,
+    }));
+    await client.from("psico_room_occupancy").insert(baseRows);
+  }
 }
 
-/** Busca apenas os blocos ocupados das colegas com convite aceito, identificando o nome/e-mail da colega. */
+/** Busca apenas os blocos ocupados das colegas com convite aceito, priorizando o nome do cadastro. */
 export async function listSharedRoomOccupancy(
   myUserId: string
 ): Promise<SharedOccupancySlot[]> {
   const client = getSupabaseClient();
   if (!client) return [];
-  const [{ data, error }, shares] = await Promise.all([
-    client
+
+  let result = await client
+    .from("psico_room_occupancy")
+    .select("id, owner_id, day_of_week, time, frequency, owner_name")
+    .neq("owner_id", myUserId);
+
+  if (result.error && /owner_name/i.test(result.error.message)) {
+    result = (await client
       .from("psico_room_occupancy")
       .select("id, owner_id, day_of_week, time, frequency")
-      .neq("owner_id", myUserId),
-    listRoomShares().catch(() => [] as RoomShare[]),
-  ]);
-  if (error) return [];
+      .neq("owner_id", myUserId)) as typeof result;
+  }
+
+  const shares = await listRoomShares().catch(() => [] as RoomShare[]);
+  if (result.error) return [];
 
   const labelByOwnerId = new Map<string, string>();
   for (const s of shares) {
@@ -138,8 +162,9 @@ export async function listSharedRoomOccupancy(
     }
   }
 
-  return ((data || []) as SharedOccupancySlot[]).map((slot) => ({
+  return ((result.data || []) as SharedOccupancySlot[]).map((slot) => ({
     ...slot,
-    owner_label: labelByOwnerId.get(slot.owner_id) || "Colega",
+    owner_label:
+      slot.owner_name?.trim() || labelByOwnerId.get(slot.owner_id) || "Colega",
   }));
 }

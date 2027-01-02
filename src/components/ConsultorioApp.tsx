@@ -176,7 +176,11 @@ export function ConsultorioApp() {
     const timer = setTimeout(() => {
       Promise.all([
         saveCloudWorkspace(userId, data),
-        syncMyRoomOccupancy(userId, data.recurringSlots),
+        syncMyRoomOccupancy(
+          userId,
+          data.recurringSlots,
+          data.settings.practitionerName
+        ),
       ])
         .then(() => setCloudStatus("saved"))
         .catch(() => setCloudStatus("error"));
