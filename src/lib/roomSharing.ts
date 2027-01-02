@@ -19,6 +19,21 @@ export interface SharedOccupancySlot {
   day_of_week: number;
   time: string;
   frequency: "semanal" | "quinzenal";
+  owner_label?: string;
+}
+
+function emailToDisplayName(email?: string | null): string {
+  if (!email) return "Colega";
+  const local = email.split("@")[0] || "";
+  const parts = local
+    .split(/[._-]+/)
+    .map((p) => p.replace(/\d+/g, "").trim())
+    .filter((p) => p.length > 0);
+  if (parts.length === 0) return "Colega";
+  return parts
+    .slice(0, 2)
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+    .join(" ");
 }
 
 export async function listRoomShares(): Promise<RoomShare[]> {
@@ -98,16 +113,33 @@ export async function syncMyRoomOccupancy(
   await client.from("psico_room_occupancy").insert(rows);
 }
 
-/** Busca apenas os blocos ocupados das colegas com convite aceito. */
+/** Busca apenas os blocos ocupados das colegas com convite aceito, identificando o nome/e-mail da colega. */
 export async function listSharedRoomOccupancy(
   myUserId: string
 ): Promise<SharedOccupancySlot[]> {
   const client = getSupabaseClient();
   if (!client) return [];
-  const { data, error } = await client
-    .from("psico_room_occupancy")
-    .select("id, owner_id, day_of_week, time, frequency")
-    .neq("owner_id", myUserId);
+  const [{ data, error }, shares] = await Promise.all([
+    client
+      .from("psico_room_occupancy")
+      .select("id, owner_id, day_of_week, time, frequency")
+      .neq("owner_id", myUserId),
+    listRoomShares().catch(() => [] as RoomShare[]),
+  ]);
   if (error) return [];
-  return (data || []) as SharedOccupancySlot[];
+
+  const labelByOwnerId = new Map<string, string>();
+  for (const s of shares) {
+    if (s.status !== "aceito") continue;
+    if (s.requester_id === myUserId && s.partner_id) {
+      labelByOwnerId.set(s.partner_id, emailToDisplayName(s.partner_email));
+    } else if (s.partner_id === myUserId && s.requester_id) {
+      labelByOwnerId.set(s.requester_id, emailToDisplayName(s.requester_email));
+    }
+  }
+
+  return ((data || []) as SharedOccupancySlot[]).map((slot) => ({
+    ...slot,
+    owner_label: labelByOwnerId.get(slot.owner_id) || "Colega",
+  }));
 }

@@ -644,9 +644,10 @@ export function ScheduleView({
                   {partnerBlocks.map((b) => (
                     <div
                       key={b.id}
+                      style={{ borderLeftStyle: "solid" }}
                       className="rounded-xl border border-dashed border-slate-400 border-l-4 border-l-slate-500 bg-slate-200/80 px-3 py-2 text-xs font-semibold text-slate-800"
                     >
-                      Sala ocupada · Colega ({b.frequency})
+                      Sala ocupada · {b.owner_label || "Colega"} ({b.frequency})
                     </div>
                   ))}
                   {slots.map((slot) => {
@@ -749,11 +750,12 @@ export function ScheduleView({
                         {partnerBlocks.map((b) => (
                           <div
                             key={b.id}
+                            style={{ borderLeftStyle: "solid" }}
                             className="rounded-lg border border-dashed border-slate-400 border-l-4 border-l-slate-500 bg-slate-200/80 px-2 py-1.5 text-[11px] font-semibold text-slate-800"
                           >
                             Sala ocupada
-                            <span className="block text-[10px] font-medium text-slate-600">
-                              Colega ({b.frequency})
+                            <span className="block truncate text-[10px] font-medium text-slate-600">
+                              {b.owner_label || "Colega"} ({b.frequency})
                             </span>
                           </div>
                         ))}
